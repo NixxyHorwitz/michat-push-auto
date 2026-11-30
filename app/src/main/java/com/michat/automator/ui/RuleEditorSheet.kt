@@ -56,12 +56,20 @@ class RuleEditorSheet(
         val view = LayoutInflater.from(ctx).inflate(R.layout.sheet_rule_editor, null)
         val dialog = BottomSheetDialog(ctx)
         dialog.setContentView(view)
+        // Keyboard mengecilkan sheet (bukan menutupinya) → tombol Simpan tetap kelihatan
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.setOnShowListener {
-            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
-                it.setBackgroundColor(Color.TRANSPARENT)
-                BottomSheetBehavior.from(it).apply {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let { sheet ->
+                sheet.setBackgroundColor(Color.TRANSPARENT)
+                // Tinggi penuh (sisakan sedikit di atas) supaya isi panjang bisa di-scroll
+                val h = (ctx.resources.displayMetrics.heightPixels * 0.92).toInt()
+                sheet.layoutParams = sheet.layoutParams.apply { height = h }
+                BottomSheetBehavior.from(sheet).apply {
+                    peekHeight = h
                     state = BottomSheetBehavior.STATE_EXPANDED
                     skipCollapsed = true
+                    // Jangan sampai sheet ketutup gara-gara user nge-scroll isi ke bawah
+                    isDraggable = false
                 }
             }
         }
@@ -111,6 +119,10 @@ class RuleEditorSheet(
                 }
                 text.isEmpty() -> {
                     etReply.error = "Balasannya jangan kosong"
+                    shake(etReply)
+                }
+                text.length > MAX_REPLY -> {
+                    etReply.error = "Kepanjangan, maks $MAX_REPLY karakter (sekarang ${text.length})"
                     shake(etReply)
                 }
                 else -> {
