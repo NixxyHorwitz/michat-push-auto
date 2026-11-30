@@ -41,6 +41,18 @@ class FloatingOverlayService : Service() {
             instance?.hideMarker()
         }
 
+        /**
+         * Sembunyikan widget sebentar supaya tidak ikut tertangkap screenshot
+         * (widget bisa menutupi ikon gender di halaman profil).
+         */
+        fun setHiddenForCapture(hidden: Boolean) {
+            instance?.let { svc ->
+                if (!svc::floatingView.isInitialized) return
+                svc.floatingView.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
+                if (hidden) svc.hideMarker()
+            }
+        }
+
         /** Posisi widget di layar (untuk menghindari gesture bot menabrak widget) */
         fun widgetBoundsOnScreen(): Rect? = instance?.getWidgetBounds()
 
@@ -312,18 +324,20 @@ class FloatingOverlayService : Service() {
         if (running) {
             btnToggleStart.text = "⏹  STOP"
             btnToggleStart.setBackgroundResource(R.drawable.btn_gradient_stop)
+            btnToggleStart.setTextColor(Color.WHITE)
             btnBubbleToggle.text = "⏸"
-            btnBubbleToggle.setTextColor(Color.parseColor("#FF5252"))
+            btnBubbleToggle.setTextColor(Color.parseColor("#FF6B7A"))
 
-            tvStatusDot.setTextColor(Color.parseColor("#00E676"))
-            tvBubbleStatusDot.setTextColor(Color.parseColor("#00E676"))
+            tvStatusDot.setTextColor(Color.parseColor("#00E5A0"))
+            tvBubbleStatusDot.setTextColor(Color.parseColor("#00E5A0"))
             tvStatusBadge.text = "LAGI NGEGARAP"
-            tvStatusBadge.setTextColor(Color.parseColor("#00E676"))
+            tvStatusBadge.setTextColor(Color.parseColor("#00E5A0"))
         } else {
             btnToggleStart.text = "▶  GAS GARAP"
             btnToggleStart.setBackgroundResource(R.drawable.btn_gradient_start)
+            btnToggleStart.setTextColor(Color.parseColor("#04140E"))
             btnBubbleToggle.text = "▶"
-            btnBubbleToggle.setTextColor(Color.parseColor("#00E676"))
+            btnBubbleToggle.setTextColor(Color.parseColor("#00E5A0"))
 
             tvStatusDot.setTextColor(Color.parseColor("#78909C"))
             tvBubbleStatusDot.setTextColor(Color.parseColor("#78909C"))
@@ -346,9 +360,9 @@ class FloatingOverlayService : Service() {
             tvBubbleStatusDot.setTextColor(Color.parseColor("#FFD54F"))
         } else if (MiChatAutomationService.isRunning) {
             tvStatusBadge.text = "LAGI NGEGARAP"
-            tvStatusBadge.setTextColor(Color.parseColor("#00E676"))
-            tvStatusDot.setTextColor(Color.parseColor("#00E676"))
-            tvBubbleStatusDot.setTextColor(Color.parseColor("#00E676"))
+            tvStatusBadge.setTextColor(Color.parseColor("#00E5A0"))
+            tvStatusDot.setTextColor(Color.parseColor("#00E5A0"))
+            tvBubbleStatusDot.setTextColor(Color.parseColor("#00E5A0"))
         } else {
             syncRunningState(false)
         }
@@ -389,6 +403,10 @@ class FloatingOverlayService : Service() {
 
     private fun showCheckPopup() {
         val compact = layoutBubble.visibility == View.VISIBLE
+        // Popup harus menutupi seluruh widget (kartu penuh atau bubble), bukan cuma sebagian
+        val host = if (compact) layoutBubble else layoutExpanded
+        licenseCheckView.minimumWidth = host.width
+        licenseCheckView.minimumHeight = host.height
         tvCheckTitle.visibility = if (compact) View.GONE else View.VISIBLE
         tvCheckSub.visibility = if (compact) View.GONE else View.VISIBLE
         pbCheck.visibility = View.VISIBLE
@@ -541,7 +559,7 @@ class FloatingOverlayService : Service() {
             }
         }
 
-        tvTagMode.text = if (MiChatAutomationService.defaultGreetingOnly) "⚡ Sapa bawaan" else "✉ Pesan custom"
+        tvTagMode.text = if (MiChatAutomationService.defaultGreetingOnly) "⚡ Bawaan" else "✉ Custom"
         tvTagDelay.text = "⏱ ${MiChatAutomationService.minDelaySec}-${MiChatAutomationService.maxDelaySec}s"
     }
 

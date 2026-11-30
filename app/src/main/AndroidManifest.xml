@@ -54,8 +54,8 @@
         <!-- Activity Riwayat Pengiriman -->
         <activity
             android:name=".ui.HistoryActivity"
-            android:exported="true"
-            android:theme="@style/Theme.MiChatAutomator" />
+            android:exported="false"
+            android:theme="@style/Theme.MiChatAutomator.Main" />
 
         <!-- Layanan Aksesibilitas untuk Otomasi Layar MiChat -->
         <service

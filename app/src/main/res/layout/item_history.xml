@@ -2,65 +2,82 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:background="@drawable/bg_history_card"
-    android:padding="12dp"
-    android:layout_marginBottom="8dp">
+    android:orientation="vertical">
 
-    <!-- Avatar / Gender Indicator -->
+    <!-- Judul grup tanggal (Hari ini / Kemarin / tanggal) -->
     <TextView
-        android:id="@+id/tv_item_gender_badge"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:gravity="center"
-        android:text="♀"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/bg_chip_tag" />
-
-    <!-- Details -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp">
-
-        <TextView
-            android:id="@+id/tv_item_nickname"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Nama Kontak"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-
-        <TextView
-            android:id="@+id/tv_item_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="21 Nov, 03:15"
-            android:textColor="#8F9CAE"
-            android:textSize="11sp"
-            android:layout_marginTop="2dp" />
-    </LinearLayout>
-
-    <!-- Tag Type -->
-    <TextView
-        android:id="@+id/tv_item_type"
+        android:id="@+id/tv_item_header"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Garapan"
-        android:textColor="#00E676"
-        android:textSize="10sp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="3dp"
-        android:paddingBottom="3dp"
-        android:background="@drawable/bg_pill_status" />
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="6dp"
+        android:letterSpacing="0.08"
+        android:text="HARI INI"
+        android:textColor="@color/nx_text_3"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_row"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:id="@+id/tv_item_gender_badge"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_pill"
+            android:gravity="center"
+            android:text="♀"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_item_nickname"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Nama"
+                android:textColor="@color/nx_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_item_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="5 mnt lalu"
+                android:textColor="@color/nx_text_3"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_item_type"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="#1F00E5A0"
+            android:gravity="center"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="Bawaan"
+            android:textColor="@color/nx_primary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

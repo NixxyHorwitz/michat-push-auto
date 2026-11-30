@@ -54,6 +54,9 @@ class SplashActivity : AppCompatActivity() {
                 .setDuration(450).setInterpolator(DecelerateInterpolator()).start()
         }
 
+        // Aksesibilitas putus karena app ditutup paksa → nyalakan lagi otomatis (butuh izin WRITE_SECURE_SETTINGS)
+        com.michat.automator.util.AccessibilityHelper.ensureRunning(this)
+
         val startedAt = System.currentTimeMillis()
         val minShowMs = 1500L
 

@@ -99,13 +99,57 @@ class MiChatAutomationService : AccessibilityService() {
         }
     }
 
+    // Build debug saja: baca ikon gender di profil yang sedang terbuka TANPA menekan apa pun.
+    // adb shell am broadcast -a com.michat.automator.DEBUG_ICON
+    private var debugIconReceiver: android.content.BroadcastReceiver? = null
+
+    private fun registerDebugIconReceiver() {
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+                val root = rootInActiveWindow ?: return
+                val icon = findNodeById(root, "com.michatapp.im:id/img_gender")
+                val name = findNodeById(root, "com.michatapp.im:id/nameMain")?.text?.toString() ?: "?"
+                if (icon == null) { Log.d(TAG, "DEBUG_ICON: ikon gender tidak ditemukan"); return }
+                val rect = Rect().also { icon.getBoundsInScreen(it) }
+                FloatingOverlayService.setHiddenForCapture(true)
+                handler.postDelayed({
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        takeScreenshot(Display.DEFAULT_DISPLAY, applicationContext.mainExecutor,
+                            object : AccessibilityService.TakeScreenshotCallback {
+                                override fun onSuccess(res: AccessibilityService.ScreenshotResult) {
+                                    val bmp = Bitmap.wrapHardwareBuffer(res.hardwareBuffer, res.colorSpace)
+                                        ?.copy(Bitmap.Config.ARGB_8888, false)
+                                    res.hardwareBuffer.close()
+                                    val g = bmp?.let { GenderAnalyzer.analyzeGenderFromIconColor(it, rect) }
+                                    bmp?.recycle()
+                                    FloatingOverlayService.setHiddenForCapture(false)
+                                    Log.d(TAG, "DEBUG_ICON: '$name' rect=$rect -> $g")
+                                }
+                                override fun onFailure(code: Int) {
+                                    FloatingOverlayService.setHiddenForCapture(false)
+                                    Log.d(TAG, "DEBUG_ICON: screenshot gagal $code")
+                                }
+                            })
+                    }
+                }, 160)
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this, r,
+            android.content.IntentFilter("com.michat.automator.DEBUG_ICON"),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        debugIconReceiver = r
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        registerDebugIconReceiver()
         Log.i(TAG, "MiChat Automation Service connected.")
     }
 
     override fun onDestroy() {
+        debugIconReceiver?.let { try { unregisterReceiver(it) } catch (_: Throwable) {} }
         super.onDestroy()
         instance = null
         isRunning = false
@@ -162,6 +206,7 @@ class MiChatAutomationService : AccessibilityService() {
         isRunning = false
         isWaitingCooldown = false
         handler.removeCallbacksAndMessages(null)
+        FloatingOverlayService.setHiddenForCapture(false)
         FloatingOverlayService.hideTargetMarker()
         updateStatus("Bot rehat dulu ✋")
     }
@@ -357,6 +402,12 @@ class MiChatAutomationService : AccessibilityService() {
             performGlobalAction(GLOBAL_ACTION_BACK)
             return
         }
+        // Gender ga kebaca padahal incaran spesifik → jangan ambil risiko, skip
+        if (targetGender != TargetGender.ALL && gender == GenderAnalyzer.Gender.UNKNOWN) {
+            updateStatus("Gender ga kebaca, skip: $who")
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            return
+        }
 
         updateStatus("Sapa Dia: $who ($currentTargetGender)")
         clickNode(actionText.parent ?: actionText)
@@ -408,6 +459,13 @@ class MiChatAutomationService : AccessibilityService() {
         profileShotAttempts++
         isWaitingCooldown = true
         updateStatus("🔍 Ngecek ikon gender…")
+        // Widget disembunyikan dulu biar ga nutupin ikon di screenshot
+        FloatingOverlayService.setHiddenForCapture(true)
+        handler.postDelayed({ doCaptureIconGender(iconRect, forKey) }, 160)
+    }
+
+    private fun doCaptureIconGender(iconRect: Rect, forKey: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         try {
             takeScreenshot(
                 Display.DEFAULT_DISPLAY,
@@ -431,18 +489,21 @@ class MiChatAutomationService : AccessibilityService() {
                         } catch (e: Throwable) {
                             Log.e(TAG, "Screenshot process error: ${e.message}")
                         }
+                        FloatingOverlayService.setHiddenForCapture(false)
                         isWaitingCooldown = false
                     }
 
                     override fun onFailure(errorCode: Int) {
                         // Biasanya karena rate-limit screenshot; coba lagi sebentar lagi
                         Log.w(TAG, "Screenshot onFailure: $errorCode")
+                        FloatingOverlayService.setHiddenForCapture(false)
                         handler.postDelayed({ isWaitingCooldown = false }, 400)
                     }
                 }
             )
         } catch (e: Throwable) {
             Log.e(TAG, "Screenshot request error: ${e.message}")
+            FloatingOverlayService.setHiddenForCapture(false)
             handler.postDelayed({ isWaitingCooldown = false }, 400)
         }
     }

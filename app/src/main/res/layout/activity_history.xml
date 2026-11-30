@@ -2,40 +2,41 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#111319"
-    android:padding="16dp">
+    android:background="@color/nx_bg"
+    android:orientation="vertical">
 
-    <!-- Top Action Bar -->
+    <!-- Top bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_height="60dp"
         android:gravity="center_vertical"
-        android:paddingBottom="12dp">
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="12dp">
 
-        <Button
+        <TextView
             android:id="@+id/btn_history_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kembali"
+            android:gravity="center"
             android:text="←"
-            android:textSize="18sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_secondary_dark"
-            android:padding="0dp" />
+            android:textColor="@color/nx_text"
+            android:textSize="22sp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginStart="12dp">
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Riwayat Garapan"
-                android:textColor="#FFFFFF"
+                android:text="Riwayat garapan"
+                android:textColor="@color/nx_text"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -43,97 +44,106 @@
                 android:id="@+id/tv_history_total_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Total garapan: 0"
-                android:textColor="#00E5FF"
-                android:textSize="12sp"
-                android:layout_marginTop="2dp" />
+                android:text="0 orang udah digarap"
+                android:textColor="@color/nx_text_3"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <Button
+        <TextView
             android:id="@+id/btn_clear_history"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:text="Hapus semua"
-            android:textSize="11sp"
-            android:textColor="#FF5252"
-            android:background="@drawable/btn_secondary_dark"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="#1FFF5C6C"
+            android:contentDescription="Hapus semua riwayat"
+            android:gravity="center"
+            android:text="🗑"
+            android:textSize="16sp" />
     </LinearLayout>
 
-    <!-- Search Input -->
+    <!-- Filter + statistik -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView android:id="@+id/btn_filter_all" style="@style/Nx.FilterChip" android:text="Semua · 0" />
+            <TextView android:id="@+id/btn_filter_female" style="@style/Nx.FilterChip" android:text="♀ Cewek · 0" />
+            <TextView android:id="@+id/btn_filter_male" style="@style/Nx.FilterChip" android:text="♂ Cowok · 0" />
+            <TextView android:id="@+id/btn_filter_today" style="@style/Nx.FilterChip" android:text="📅 Hari ini · 0" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Cari -->
     <EditText
         android:id="@+id/et_search_history"
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:background="@drawable/bg_history_card"
-        android:hint="🔍 Cari nama kontak..."
-        android:textColorHint="#606C82"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:layout_marginBottom="12dp" />
+        android:layout_height="44dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_row"
+        android:hint="🔍  Cari nama…"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:singleLine="true"
+        android:textColor="@color/nx_text"
+        android:textColorHint="@color/nx_text_3"
+        android:textSize="14sp" />
 
-    <!-- Filter Tab/Chips -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="12dp">
-
-        <Button
-            android:id="@+id/btn_filter_all"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1"
-            android:text="Semua"
-            android:textSize="11sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_secondary_dark"
-            android:layout_marginEnd="6dp" />
-
-        <Button
-            android:id="@+id/btn_filter_female"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1"
-            android:text="♀ Cewek"
-            android:textSize="11sp"
-            android:textColor="#FF4081"
-            android:background="@drawable/btn_secondary_dark"
-            android:layout_marginEnd="6dp" />
-
-        <Button
-            android:id="@+id/btn_filter_male"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1"
-            android:text="♂ Cowok"
-            android:textSize="11sp"
-            android:textColor="#448AFF"
-            android:background="@drawable/btn_secondary_dark" />
-    </LinearLayout>
-
-    <!-- Empty State -->
-    <TextView
-        android:id="@+id/tv_empty_history"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Belum ada yang digarap.\nGas bot-nya dulu di Pengguna di Sekitar 🔥"
-        android:textColor="#7A869A"
-        android:textSize="13sp"
-        android:gravity="center"
-        android:padding="32dp"
-        android:visibility="gone" />
-
-    <!-- List of Sent Users -->
-    <ListView
-        android:id="@+id/lv_history"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:divider="@null"
-        android:dividerHeight="0dp" />
+        android:layout_weight="1">
 
+        <ListView
+            android:id="@+id/lv_history"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp"
+            android:scrollbarStyle="outsideOverlay" />
+
+        <LinearLayout
+            android:id="@+id/tv_empty_history"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🫥"
+                android:textSize="44sp" />
+
+            <TextView
+                android:id="@+id/tv_empty_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Belum ada yang digarap.\nGas bot-nya dulu 🔥"
+                android:textColor="@color/nx_text_3"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>
