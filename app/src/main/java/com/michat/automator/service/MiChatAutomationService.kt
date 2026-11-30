@@ -246,6 +246,7 @@ class MiChatAutomationService : AccessibilityService() {
         }
 
         if (maxTargetCount > 0 && sentCount >= maxTargetCount) {
+            if (botMode == BotMode.AUTO_REPLY && findEditable(root) != null) performGlobalAction(GLOBAL_ACTION_BACK)
             updateStatus("Target sesi kelar ($sentCount/$maxTargetCount) 🎉")
             stopBot()
             return
@@ -871,7 +872,7 @@ class MiChatAutomationService : AccessibilityService() {
         val last = lastMessage(root, input)
         lastActionTime = now
         if (last == null) {
-            updateStatus("Ga nemu pesan di chat $chatName, balik")
+            updateStatus("Ga ada pesan teks/cuma pesan sistem di $chatName, skip")
             replyStage = ReplyStage.SENT
             return
         }
@@ -951,6 +952,8 @@ class MiChatAutomationService : AccessibilityService() {
             val text = last.text?.toString()?.trim().orEmpty()
             // Pesan terakhir bukan teks (foto/stiker/lokasi) → jangan bales pesan lama
             if (text.isEmpty()) return null
+            // Pesan otomatis MiChat (mis. "Saya lewat Pengguna di Sekitar…") bukan pesan orang
+            if (systemNotice.any { text.lowercase().contains(it) }) return null
             val rowId = generateSequence(last.parent) { it.parent }.take(3)
                 .mapNotNull { it.viewIdResourceName }.firstOrNull { it.contains("row_") } ?: ""
             val incoming = when {
