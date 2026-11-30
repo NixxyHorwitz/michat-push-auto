@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { keyAction, logoutAction } from "@/lib/actions";
 import { sql, type LicenseRow } from "@/lib/db";
 import { durationLabel, keyFeatures } from "@/lib/license";
+import { resolveDeviceNames } from "@/lib/devices";
 import ConfirmButton from "./ConfirmButton";
 import CopyButton from "./CopyButton";
 import CreateKeysForm from "./CreateKeysForm";
@@ -66,6 +67,10 @@ export default async function AdminPage({
     WHERE (${q.trim()} = '' OR k.key ILIKE ${like} OR k.note ILIKE ${like})
     ORDER BY k.created_at DESC
     LIMIT 500`) as LicenseRow[];
+
+  // Kode model HP → nama pasaran (mis. "Xiaomi 23108RN04Y" → "Redmi 13C")
+  const deviceRaws = keys.flatMap((k) => (k.devices ? k.devices.split(", ") : []));
+  const deviceNames = await resolveDeviceNames(deviceRaws);
 
   const all = keys.map((k) => ({ k, st: statusOf(k) }));
   const count = (st: St) => all.filter((x) => x.st === st).length;
@@ -152,7 +157,16 @@ export default async function AdminPage({
                   </div>
 
                   {k.note && <p className="key-note">👤 {k.note}</p>}
-                  {k.devices && <p className="key-device">📱 {k.devices}</p>}
+                  {k.devices && (
+                    <div className="key-devices">
+                      {k.devices.split(", ").map((raw, i) => (
+                        <p className="key-device" key={i}>
+                          📱 <b>{deviceNames[raw] ?? raw}</b>
+                          {deviceNames[raw] && <span className="muted"> · {raw}</span>}
+                        </p>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Fitur per key: tap buat nyala/mati */}
                   <div className="key-feats">

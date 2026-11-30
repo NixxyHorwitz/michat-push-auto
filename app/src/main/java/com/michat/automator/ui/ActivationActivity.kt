@@ -52,9 +52,9 @@ class ActivationActivity : AppCompatActivity() {
 
         val deviceId = LicenseManager.deviceId(this)
         findViewById<TextView>(R.id.tv_device_id).text = deviceId
-        findViewById<TextView>(R.id.tv_device_name).text = "📱 ${LicenseManager.deviceName()}"
+        findViewById<TextView>(R.id.tv_device_name).text = "📱 ${LicenseManager.deviceLabel()}"
         findViewById<View>(R.id.row_device_id).setOnClickListener {
-            copy("Info HP", "HP: ${LicenseManager.deviceName()}\nDevice ID: $deviceId")
+            copy("Info HP", "HP: ${LicenseManager.deviceLabel()}\nDevice ID: $deviceId")
         }
 
         LicenseManager.savedKey(this)?.let { etKey.setText(it) }

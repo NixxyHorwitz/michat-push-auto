@@ -190,7 +190,9 @@ details > summary .muted { margin-left: auto; font-weight: 500; }
 .pill.locked { background: #ffb54733; color: var(--warn); }
 .chip.locked b { color: var(--warn); }
 .key-card.locked { border-left-color: var(--warn); }
-.key-device { margin: 6px 0 0; font-size: 13px; color: var(--text-2); word-break: break-word; }
+.key-devices { margin-top: 6px; }
+.key-device { margin: 2px 0 0; font-size: 13px; color: var(--text-2); word-break: break-word; }
+.key-device b { color: var(--text); }
 .key-feats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .key-feats form { display: flex; }
 .feat { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 99px; }

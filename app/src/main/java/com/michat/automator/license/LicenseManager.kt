@@ -81,7 +81,22 @@ object LicenseManager {
         return id.uppercase()
     }
 
+    /** Nama mentah (merk + kode model) yang dikirim ke server; server yang menerjemahkan ke nama pasaran */
     fun deviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80)
+
+    /** Nama pasaran dari sistem (Xiaomi/Redmi/POCO: ro.product.marketname), mis. "Redmi 13C" */
+    private val marketName: String? by lazy {
+        listOf("ro.product.marketname", "ro.product.vendor.marketname", "ro.config.marketing_name")
+            .firstNotNullOfOrNull { prop ->
+                try {
+                    val p = Runtime.getRuntime().exec(arrayOf("getprop", prop))
+                    p.inputStream.bufferedReader().use { it.readText() }.trim().takeIf { it.isNotEmpty() }
+                } catch (e: Exception) { null }
+            }
+    }
+
+    /** Label HP buat ditampilkan di app: "Redmi 13C (23108RN04Y)" atau "Xiaomi 23108RN04Y" */
+    fun deviceLabel(): String = marketName?.let { "$it (${Build.MODEL})" } ?: deviceName()
 
     fun savedKey(ctx: Context): String? = prefs(ctx).getString("key", null)
 

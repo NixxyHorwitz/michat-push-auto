@@ -54,14 +54,14 @@ class LockedActivity : AppCompatActivity() {
         val deviceId = LicenseManager.deviceId(this)
         val key = LicenseManager.savedKey(this)
         val masked = key?.let { it.take(8) + "••••-" + it.takeLast(4) } ?: "-"
-        findViewById<TextView>(R.id.tv_lock_device).text = "📱 ${LicenseManager.deviceName()}"
+        findViewById<TextView>(R.id.tv_lock_device).text = "📱 ${LicenseManager.deviceLabel()}"
         findViewById<TextView>(R.id.tv_lock_device_id).text = "Device ID: $deviceId"
         findViewById<TextView>(R.id.tv_lock_key).text = "Key: $masked"
         LicenseManager.lastError(this)?.let { findViewById<TextView>(R.id.tv_lock_message).text = it }
 
         btnRetry.setOnClickListener { check(silent = false) }
         findViewById<View>(R.id.btn_lock_copy).setOnClickListener {
-            val info = "HP: ${LicenseManager.deviceName()}\nDevice ID: $deviceId\nKey: ${key ?: "-"}"
+            val info = "HP: ${LicenseManager.deviceLabel()}\nDevice ID: $deviceId\nKey: ${key ?: "-"}"
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Info", info))
             Toast.makeText(this, "Info HP & key disalin, kirim ke penjual ya", Toast.LENGTH_SHORT).show()
         }
