@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gelembung chat mint + petir (auto sapa) + titik notifikasi pink. Konten berada di safe zone 66dp. -->
+<!-- Gelembung chat bersudut tajam (outline mint menyala) ditembus petir bergerigi merah-oranye.
+     Semua elemen di dalam safe zone 66dp (radius 33 dari tengah). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -7,36 +8,53 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Bayangan gelembung -->
+    <!-- Glow gelembung -->
     <path
-        android:fillColor="#33000000"
-        android:pathData="M41,33H69A12,12 0,0 1,81 45V62A12,12 0,0 1,69 74H50L38,84L40,74H41A12,12 0,0 1,29 62V45A12,12 0,0 1,41 33Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#3300FFA8"
+        android:strokeWidth="9"
+        android:strokeLineJoin="miter"
+        android:pathData="M33,37 L75,37 L79,41 L79,63 L75,67 L52,67 L41,76 L43,67 L33,67 L29,63 L29,41 Z" />
 
-    <!-- Gelembung chat -->
-    <path android:pathData="M40,30H68A12,12 0,0 1,80 42V59A12,12 0,0 1,68 71H49L37,81L39,71H40A12,12 0,0 1,28 59V42A12,12 0,0 1,40 30Z">
+    <!-- Isi gelembung gelap -->
+    <path
+        android:fillColor="#E60A0D12"
+        android:pathData="M33,37 L75,37 L79,41 L79,63 L75,67 L52,67 L41,76 L43,67 L33,67 L29,63 L29,41 Z" />
+
+    <!-- Outline gelembung -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF00FFA8"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="miter"
+        android:pathData="M33,37 L75,37 L79,41 L79,63 L75,67 L52,67 L41,76 L43,67 L33,67 L29,63 L29,41 Z" />
+
+    <!-- Glow petir -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#55FF2E4D"
+        android:strokeWidth="6"
+        android:strokeLineJoin="miter"
+        android:pathData="M63,24 L41,56 L53,56 L46,85 L71,47 L58,47 L66,24 Z" />
+
+    <!-- Petir -->
+    <path android:pathData="M63,24 L41,56 L53,56 L46,85 L71,47 L58,47 L66,24 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="28"
-                android:startY="30"
-                android:endX="80"
-                android:endY="81">
-                <item android:offset="0" android:color="#FF3DFFC0" />
-                <item android:offset="1" android:color="#FF00C98C" />
+                android:startX="56"
+                android:startY="24"
+                android:endX="56"
+                android:endY="85">
+                <item android:offset="0" android:color="#FFFFF35C" />
+                <item android:offset="0.5" android:color="#FFFF8A1F" />
+                <item android:offset="1" android:color="#FFFF1F45" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Petir -->
+    <!-- Kilap tajam di sisi petir -->
     <path
-        android:fillColor="#FF0D1017"
-        android:pathData="M58,36L43.5,54.5H52.5L49,66L63.5,47.5H54.5L58,36Z" />
-
-    <!-- Titik notifikasi pink -->
-    <path
-        android:fillColor="#FF2C1A55"
-        android:pathData="M73,36m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0" />
-    <path
-        android:fillColor="#FFFF5C9A"
-        android:pathData="M73,36m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0" />
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M62.5,27 L46,53.5 L49,53.5 L64.2,27 Z" />
 </vector>

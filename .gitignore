@@ -25,3 +25,6 @@ license-server/.vercel/
 
 # Lokal
 .claude/
+
+# Keystore release (JANGAN di-commit, simpan cadangannya)
+signing/

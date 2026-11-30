@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, createSession, destroySession, requireAdmin } from "./auth";
 import { sql } from "./db";
-import { generateKey, normalizeKey } from "./license";
+import { durationLabel, generateKey, normalizeKey } from "./license";
 
 export async function loginAction(_prev: { error?: string } | undefined, form: FormData) {
   // Jeda kecil untuk memperlambat tebak-tebakan password
@@ -23,7 +23,6 @@ export type CreateKeysState = { keys?: string[]; error?: string; summary?: strin
 
 export async function createKeysAction(_prev: CreateKeysState | undefined, form: FormData): Promise<CreateKeysState> {
   await requireAdmin();
-  const planId = String(form.get("plan") ?? "");
   const durationRaw = String(form.get("duration") ?? "");
   const customDays = Number(form.get("customDays") ?? 0);
   const qty = Math.min(Math.max(Number(form.get("qty") ?? 1), 1), 200);
@@ -36,25 +35,24 @@ export async function createKeysAction(_prev: CreateKeysState | undefined, form:
   else days = Number(durationRaw);
   if (days !== null && (!Number.isFinite(days) || days < 1 || days > 3650)) return { error: "Durasi tidak valid" };
 
-  const plan = (await sql`SELECT id, name FROM plans WHERE id = ${planId}`) as any[];
-  if (!plan.length) return { error: "Paket tidak ditemukan" };
+  // Semua key = akses penuh; paket "full" dipakai hanya untuk relasi tabel
+  await sql`INSERT INTO plans (id, name, features) VALUES ('full', 'Full Akses', '{}'::jsonb) ON CONFLICT (id) DO NOTHING`;
 
   const keys: string[] = [];
   while (keys.length < qty) {
     const k = generateKey();
     const inserted = (await sql`
       INSERT INTO license_keys (key, plan_id, duration_days, max_devices, note)
-      VALUES (${k}, ${planId}, ${days}, ${maxDevices}, ${note})
+      VALUES (${k}, 'full', ${days}, ${maxDevices}, ${note})
       ON CONFLICT (key) DO NOTHING RETURNING key`) as any[];
     if (inserted.length) keys.push(k);
   }
   revalidatePath("/admin");
   return {
     keys,
-    summary: `${keys.length} key ${plan[0].name} · ${days === null ? "Permanen" : `${days} hari`} · ${maxDevices} HP`,
+    summary: `${keys.length} key · ${durationLabel(days)} · ${maxDevices} HP`,
   };
 }
-
 export async function keyAction(form: FormData) {
   await requireAdmin();
   const key = normalizeKey(form.get("key"));
@@ -84,21 +82,5 @@ export async function keyAction(form: FormData) {
       await sql`DELETE FROM license_keys WHERE key = ${key}`;
       break;
   }
-  revalidatePath("/admin");
-}
-
-export async function savePlanAction(form: FormData) {
-  await requireAdmin();
-  const id = String(form.get("id") ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30);
-  const name = String(form.get("name") ?? "").slice(0, 40) || id;
-  if (!id) return;
-  const features = {
-    custom_message: form.get("custom_message") === "on",
-    gender_icon: form.get("gender_icon") === "on",
-    max_target: Math.min(Math.max(Number(form.get("max_target") ?? 20), 1), 1000),
-  };
-  await sql`
-    INSERT INTO plans (id, name, features) VALUES (${id}, ${name}, ${JSON.stringify(features)}::jsonb)
-    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, features = EXCLUDED.features`;
   revalidatePath("/admin");
 }

@@ -36,12 +36,8 @@ await sql`
     PRIMARY KEY (key, device_id)
   )`;
 
-// Paket default (bisa diubah dari panel admin)
-const plans = [
-  ["trial", "Trial", { custom_message: true, gender_icon: true, max_target: 10 }],
-  ["basic", "Basic", { custom_message: false, gender_icon: false, max_target: 50 }],
-  ["pro", "Pro", { custom_message: true, gender_icon: true, max_target: 200 }],
-];
+// Semua key membuka semua fitur; paket hanya dibedakan durasi. "full" dipakai untuk key baru.
+const plans = [["full", "Full Akses", {}]];
 for (const [id, name, features] of plans) {
   await sql`
     INSERT INTO plans (id, name, features) VALUES (${id}, ${name}, ${JSON.stringify(features)}::jsonb)

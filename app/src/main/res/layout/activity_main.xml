@@ -10,8 +10,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="112dp"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:paddingBottom="120dp">
 
         <LinearLayout
             android:id="@+id/content_main"
@@ -20,17 +20,74 @@
             android:layout_gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingStart="16dp"
-            android:paddingTop="16dp"
+            android:paddingTop="12dp"
             android:paddingEnd="16dp">
 
-            <!-- ============ HERO ============ -->
+            <!-- ============ TOP BAR ============ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="4dp"
+                android:paddingBottom="8dp">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@null"
+                    android:src="@mipmap/ic_launcher" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="MiChat Push Auto"
+                        android:textColor="@color/nx_text"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_greeting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Siap ngegarap hari ini? 👋"
+                        android:textColor="@color/nx_text_3"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/chip_license"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_pill"
+                    android:backgroundTint="#2600E5A0"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="⏳ -"
+                    android:textColor="@color/nx_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- ============ HERO / DASHBOARD ============ -->
             <LinearLayout
                 android:id="@+id/card_hero"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:background="@drawable/bg_hero"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -39,108 +96,72 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tv_logo"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_stat_tile"
-                        android:gravity="center"
-                        android:text="⚡"
-                        android:textSize="24sp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="MiChat Push Auto"
-                            android:textColor="@color/nx_text"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Auto sapa Pengguna di Sekitar"
-                            android:textColor="@color/nx_text_2"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_status_chip"
+                        android:id="@+id/tv_status_dot"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill"
-                        android:paddingStart="10dp"
-                        android:paddingTop="5dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="5dp"
-                        android:text="● Siap"
-                        android:textSize="11sp"
+                        android:text="●"
+                        android:textColor="@color/nx_primary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="Siap gas 🔥"
+                        android:textColor="@color/nx_text"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_total_garapan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="0"
+                    android:textColor="@color/nx_text"
+                    android:textSize="44sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-4dp"
+                    android:text="Total garapan"
+                    android:textColor="@color/nx_text_2"
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="16dp"
                     android:baselineAligned="false"
                     android:orientation="horizontal">
 
                     <LinearLayout
-                        android:id="@+id/tile_history"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@drawable/bg_stat_tile"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
-                            android:id="@+id/tv_stat_history"
+                            android:id="@+id/tv_tile_target"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="@color/nx_text"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Sudah disapa"
-                            android:textColor="@color/nx_text_2"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_stat_tile"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:id="@+id/tv_stat_target"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="♀"
+                            android:text="♀ Cewek"
                             android:textColor="@color/nx_pink"
-                            android:textSize="20sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tv_stat_target_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Target"
-                            android:textColor="@color/nx_text_2"
+                            android:text="Incaran"
+                            android:textColor="@color/nx_text_3"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -151,206 +172,268 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_stat_tile"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
-                            android:id="@+id/tv_stat_limit"
+                            android:id="@+id/tv_tile_delay"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="20"
+                            android:text="3–6 dtk"
                             android:textColor="@color/nx_text"
-                            android:textSize="20sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Limit sesi"
-                            android:textColor="@color/nx_text_2"
+                            android:text="Jeda"
+                            android:textColor="@color/nx_text_3"
                             android:textSize="11sp" />
                     </LinearLayout>
-                </LinearLayout>
 
-                <!-- Info lisensi -->
-                <LinearLayout
-                    android:id="@+id/row_license"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_stat_tile"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
-
-                    <TextView
-                        android:id="@+id/tv_license_plan"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:text="💎 Lisensi"
-                        android:textColor="@color/nx_text"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/bg_stat_tile"
+                        android:orientation="vertical"
+                        android:padding="10dp">
 
-                    <TextView
-                        android:id="@+id/tv_license_remaining"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="-"
-                        android:textColor="@color/nx_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tv_tile_limit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="∞"
+                            android:textColor="@color/nx_text"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="›"
-                        android:textColor="@color/nx_text_3"
-                        android:textSize="18sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Batas sesi"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ============ IZIN ============ -->
+            <!-- ============ CARA PAKAI (user baru) ============ -->
+            <LinearLayout
+                android:id="@+id/card_guide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_guide"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/Nx.SectionTitle"
+                    android:text="👋 Baru pertama? Gini caranya" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="1. Beresin 2 izin di bawah (sekali doang)\n2. Pilih incaran: cewek, cowok, atau semua\n3. Pencet tombol 🔥 Gas Garap! di bawah\n4. MiChat kebuka + muncul widget melayang, pencet ▶ GAS GARAP\n5. Duduk manis, bot ngegarap otomatis 😎"
+                    android:textColor="@color/nx_text_2"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_guide_ok"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:letterSpacing="0"
+                    android:text="Oke, ngerti 👍"
+                    android:textAllCaps="false"
+                    android:textColor="@color/nx_primary" />
+            </LinearLayout>
+
+            <!-- ============ ① IZIN ============ -->
             <LinearLayout
                 android:id="@+id/card_permissions"
                 style="@style/Nx.Card">
 
-                <TextView
-                    style="@style/Nx.SectionTitle"
-                    android:text="🔐  Persiapan" />
-
-                <TextView
-                    android:id="@+id/tv_perm_sub"
-                    style="@style/Nx.SectionSub"
-                    android:text="Aktifkan 2 izin ini sekali saja" />
-
                 <LinearLayout
-                    android:id="@+id/row_perm_overlay"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_row"
-                    android:clickable="true"
-                    android:focusable="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tv_perm_overlay_icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_pill"
-                        android:gravity="center"
-                        android:text="!"
-                        android:textStyle="bold" />
+                    <TextView style="@style/Nx.StepBadge" android:text="1" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tampil di atas aplikasi lain"
-                            android:textColor="@color/nx_text"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                        <TextView style="@style/Nx.SectionTitle" android:text="Beresin izin" />
 
                         <TextView
-                            android:id="@+id/tv_perm_overlay_desc"
+                            android:id="@+id/tv_perm_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Untuk tombol kontrol melayang"
+                            android:text="Sekali doang, abis itu aman"
                             android:textColor="@color/nx_text_3"
                             android:textSize="12sp" />
                     </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="@color/nx_text_3"
-                        android:textSize="22sp" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/row_perm_access"
+                    android:id="@+id/layout_perm_rows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:id="@+id/tv_perm_access_icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_pill"
-                        android:gravity="center"
-                        android:text="!"
-                        android:textStyle="bold" />
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:id="@+id/row_perm_overlay"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:background="@drawable/bg_row"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
 
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Layanan Aksesibilitas"
-                            android:textColor="@color/nx_text"
-                            android:textSize="14sp"
+                            android:id="@+id/tv_perm_overlay_icon"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_pill"
+                            android:gravity="center"
+                            android:text="!"
                             android:textStyle="bold" />
 
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Tampil di atas app lain"
+                                android:textColor="@color/nx_text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_perm_overlay_desc"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Buat widget melayang"
+                                android:textColor="@color/nx_text_3"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
                         <TextView
-                            android:id="@+id/tv_perm_access_desc"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Untuk membaca &amp; menekan layar MiChat"
+                            android:text="›"
                             android:textColor="@color/nx_text_3"
-                            android:textSize="12sp" />
+                            android:textSize="22sp" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/row_perm_access"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="@color/nx_text_3"
-                        android:textSize="22sp" />
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_row"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tv_perm_access_icon"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_pill"
+                            android:gravity="center"
+                            android:text="!"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Aksesibilitas"
+                                android:textColor="@color/nx_text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_perm_access_desc"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Biar bot bisa baca &amp; mencet layar MiChat"
+                                android:textColor="@color/nx_text_3"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="›"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="22sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ============ TARGET GENDER ============ -->
+            <!-- ============ ② INCARAN ============ -->
             <LinearLayout style="@style/Nx.Card">
 
-                <TextView
-                    style="@style/Nx.SectionTitle"
-                    android:text="🎯  Target Gender" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    style="@style/Nx.SectionSub"
-                    android:text="Siapa yang akan disapa bot" />
+                    <TextView style="@style/Nx.StepBadge" android:text="2" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView style="@style/Nx.SectionTitle" android:text="Pilih incaran" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Siapa yang mau digarap?"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/toggle_gender"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
@@ -378,7 +461,7 @@
 
                 <TextView
                     style="@style/Nx.SwitchDesc"
-                    android:text="Paling akurat. Membaca warna ikon ♀ pink / ♂ biru sebelum menekan Sapa Dia (Android 11+)." />
+                    android:text="Paling akurat. Bot liat warna ikon ♀ pink / ♂ biru dulu sebelum nyapa (Android 11+)." />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/sw_analyze_name"
@@ -387,29 +470,48 @@
 
                 <TextView
                     style="@style/Nx.SwitchDesc"
-                    android:text="Cadangan jika ikon tidak terbaca." />
+                    android:text="Cadangan kalo ikonnya ga kebaca." />
             </LinearLayout>
 
-            <!-- ============ FILTER ============ -->
+            <!-- ============ ③ FILTER ============ -->
             <LinearLayout style="@style/Nx.Card">
 
-                <TextView
-                    style="@style/Nx.SectionTitle"
-                    android:text="🧹  Filter" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    style="@style/Nx.SectionSub"
-                    android:text="Lewati kontak yang tidak perlu disapa" />
+                    <TextView style="@style/Nx.StepBadge" android:text="3" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView style="@style/Nx.SectionTitle" android:text="Filter" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Skip yang ga perlu digarap"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/sw_skip_friends"
                     style="@style/Nx.Switch"
-                    android:text="Lewati yang sudah berteman" />
+                    android:layout_marginTop="6dp"
+                    android:text="Skip yang udah temenan" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/sw_only_sapa"
                     style="@style/Nx.Switch"
-                    android:text="Hanya yang ada tombol Sapa Dia" />
+                    android:text="Cuma yang ada tombol Sapa Dia" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -417,28 +519,47 @@
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_info"
                     android:padding="12dp"
-                    android:text="🛡️  Nama yang sudah ada di Riwayat selalu dilewati, jadi tidak ada yang disapa dua kali."
+                    android:text="🛡️  Yang udah pernah digarap otomatis di-skip, jadi ga ada yang kesapa dua kali."
                     android:textColor="@color/nx_text_2"
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- ============ PESAN ============ -->
+            <!-- ============ ④ PESAN ============ -->
             <LinearLayout
                 android:id="@+id/card_message"
                 style="@style/Nx.Card">
 
-                <TextView
-                    style="@style/Nx.SectionTitle"
-                    android:text="💬  Pesan Sapaan" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    style="@style/Nx.SectionSub"
-                    android:text="Pakai sapaan bawaan atau tulis sendiri" />
+                    <TextView style="@style/Nx.StepBadge" android:text="4" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView style="@style/Nx.SectionTitle" android:text="Pesan sapaan" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Pake bawaan atau tulis sendiri"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/sw_default_greeting"
                     style="@style/Nx.Switch"
-                    android:text="Pakai sapaan bawaan MiChat" />
+                    android:layout_marginTop="6dp"
+                    android:text="Pake sapaan bawaan MiChat" />
 
                 <LinearLayout
                     android:id="@+id/layout_custom_message"
@@ -453,7 +574,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="Template pesan"
+                        android:hint="Tulis pesan lo"
                         app:boxCornerRadiusBottomEnd="14dp"
                         app:boxCornerRadiusBottomStart="14dp"
                         app:boxCornerRadiusTopEnd="14dp"
@@ -461,7 +582,7 @@
                         app:boxStrokeColor="@color/nx_primary"
                         app:counterEnabled="true"
                         app:counterMaxLength="200"
-                        app:helperText="Variasi acak: {Halo|Hai} → Halo atau Hai"
+                        app:helperText="Biar ga monoton: {Halo|Hai} → acak Halo atau Hai"
                         app:helperTextEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -501,6 +622,7 @@
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:letterSpacing="0"
                             android:text="🎲 Acak"
                             android:textAllCaps="false"
                             android:textColor="@color/nx_primary" />
@@ -508,27 +630,46 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ============ KECEPATAN ============ -->
+            <!-- ============ ⑤ KECEPATAN ============ -->
             <LinearLayout style="@style/Nx.Card">
-
-                <TextView
-                    style="@style/Nx.SectionTitle"
-                    android:text="⏱️  Kecepatan &amp; Limit" />
-
-                <TextView
-                    style="@style/Nx.SectionSub"
-                    android:text="Jeda acak antar sapaan supaya aman" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/Nx.StepBadge" android:text="5" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView style="@style/Nx.SectionTitle" android:text="Kecepatan" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Jeda acak biar aman, ga keliatan bot"
+                            android:textColor="@color/nx_text_3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Jeda antar sapaan"
+                        android:text="Jeda antar garapan"
                         android:textColor="@color/nx_text"
                         android:textSize="14sp" />
 
@@ -552,47 +693,63 @@
                     app:labelBehavior="gone"
                     app:minSeparation="0dp"
                     app:thumbColor="@color/nx_primary"
+                    app:tickVisible="false"
                     app:trackColorActive="@color/nx_primary"
-                    app:trackColorInactive="#2C3344"
-                    app:tickVisible="false" />
+                    app:trackColorInactive="#2C3344" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/sw_limit"
+                    style="@style/Nx.Switch"
+                    android:text="Batasi garapan per sesi" />
+
+                <TextView
+                    style="@style/Nx.SwitchDesc"
+                    android:text="Default: gas terus sampe list abis atau lo pencet Stop." />
 
                 <LinearLayout
+                    android:id="@+id/layout_limit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                    <TextView
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Maksimal sapaan per sesi"
-                        android:textColor="@color/nx_text"
-                        android:textSize="14sp" />
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tv_target_value"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Stop setelah"
+                            android:textColor="@color/nx_text"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tv_target_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="50 garapan"
+                            android:textColor="@color/nx_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/slider_target"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="20 kontak"
-                        android:textColor="@color/nx_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:stepSize="1"
+                        android:value="50"
+                        android:valueFrom="1"
+                        android:valueTo="500"
+                        app:labelBehavior="gone"
+                        app:thumbColor="@color/nx_primary"
+                        app:tickVisible="false"
+                        app:trackColorActive="@color/nx_primary"
+                        app:trackColorInactive="#2C3344" />
                 </LinearLayout>
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/slider_target"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="1"
-                    android:value="20"
-                    android:valueFrom="1"
-                    android:valueTo="200"
-                    app:labelBehavior="gone"
-                    app:thumbColor="@color/nx_primary"
-                    app:trackColorActive="@color/nx_primary"
-                    app:trackColorInactive="#2C3344"
-                    app:tickVisible="false" />
             </LinearLayout>
 
             <!-- ============ RIWAYAT ============ -->
@@ -626,7 +783,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Riwayat Sapaan"
+                        android:text="Riwayat garapan"
                         android:textColor="@color/nx_text"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -635,7 +792,7 @@
                         android:id="@+id/tv_main_history_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0 kontak telah disapa"
+                        android:text="Belum ada yang digarap"
                         android:textColor="@color/nx_text_3"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -643,7 +800,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lihat ›"
+                    android:text="Liat ›"
                     android:textColor="@color/nx_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -655,7 +812,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
@@ -685,32 +842,42 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- ============ TOMBOL MULAI (menempel di bawah) ============ -->
-    <FrameLayout
+    <!-- ============ TOMBOL GAS (nempel di bawah) ============ -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@drawable/bg_bottom_fade"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="28dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="14dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_launch_overlay"
             android:layout_width="match_parent"
             android:layout_height="60dp"
-            android:layout_gravity="center_horizontal"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:letterSpacing="0"
-            android:text="🚀  Mulai &amp; Buka MiChat"
+            android:text="🔥  Gas Garap!"
             android:textAllCaps="false"
             android:textColor="@color/nx_on_primary"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold"
             app:backgroundTint="@color/nx_primary"
             app:cornerRadius="18dp"
             app:elevation="8dp" />
-    </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_launch_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Buka MiChat + widget, lalu pencet ▶ di widget"
+            android:textColor="@color/nx_text_3"
+            android:textSize="11sp" />
+    </LinearLayout>
 </FrameLayout>

@@ -128,8 +128,8 @@ class FloatingOverlayService : Service() {
             )
             val notification = androidx.core.app.NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle("MiChat Push Auto aktif")
-                .setContentText("Kontrol melayang siap. Made by Nixxy")
+                .setContentTitle("MiChat Push Auto standby 🔥")
+                .setContentText("Widget siap ngegarap. Made by Nixxy")
                 .setContentIntent(openIntent)
                 .setOngoing(true)
                 .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
@@ -175,6 +175,7 @@ class FloatingOverlayService : Service() {
         registerDebugMarkerReceiver()
         setupListeners()
         setupDragTouch()
+        initLicenseCheckView()
         refreshFromSettings()
         licenseHandler.postDelayed(licenseTicker, LICENSE_TICK_MS)
 
@@ -224,7 +225,7 @@ class FloatingOverlayService : Service() {
         btnBubbleToggle = floatingView.findViewById(R.id.btn_bubble_toggle)
         btnBubbleExpand = floatingView.findViewById(R.id.btn_bubble_expand)
 
-        pbProgress.max = MiChatAutomationService.maxTargetCount
+        applyProgress(MiChatAutomationService.sentCount, MiChatAutomationService.maxTargetCount)
     }
 
     private fun setupListeners() {
@@ -234,13 +235,13 @@ class FloatingOverlayService : Service() {
             if (autoService == null) {
                 val ctx = this@FloatingOverlayService
                 if (com.michat.automator.util.AccessibilityHelper.canSelfRepair(ctx)) {
-                    tvStatusTicker.text = "🔧 Mengaktifkan ulang aksesibilitas…"
+                    tvStatusTicker.text = "🔧 Nyalain ulang aksesibilitas…"
                     com.michat.automator.util.AccessibilityHelper.repair(ctx) { ok ->
-                        tvStatusTicker.text = if (ok) "Aksesibilitas aktif ✓ Tekan Mulai lagi" else
-                            "⚠️ Gagal. Aktifkan aksesibilitas di Setelan HP"
+                        tvStatusTicker.text = if (ok) "Aksesibilitas nyala ✓ Pencet Gas lagi" else
+                            "⚠️ Gagal. Nyalain aksesibilitas di Setelan HP"
                     }
                 } else {
-                    tvStatusTicker.text = "⚠️ Aktifkan Layanan Aksesibilitas di Setelan HP"
+                    tvStatusTicker.text = "⚠️ Nyalain aksesibilitas dulu di Setelan HP"
                 }
             } else {
                 if (MiChatAutomationService.isRunning) {
@@ -281,7 +282,7 @@ class FloatingOverlayService : Service() {
         // Reset Counter
         btnWidgetReset.setOnClickListener {
             MiChatAutomationService.sentCount = 0
-            updateLiveStatus("Counter direset ke 0", 0)
+            updateLiveStatus("Hitungan sesi di-reset 🔄", 0)
         }
 
         // Buka Activity Riwayat Lengkap
@@ -309,24 +310,24 @@ class FloatingOverlayService : Service() {
 
     private fun syncRunningState(running: Boolean) {
         if (running) {
-            btnToggleStart.text = "⏹  STOP BOT"
+            btnToggleStart.text = "⏹  STOP"
             btnToggleStart.setBackgroundResource(R.drawable.btn_gradient_stop)
             btnBubbleToggle.text = "⏸"
             btnBubbleToggle.setTextColor(Color.parseColor("#FF5252"))
 
             tvStatusDot.setTextColor(Color.parseColor("#00E676"))
             tvBubbleStatusDot.setTextColor(Color.parseColor("#00E676"))
-            tvStatusBadge.text = "BERJALAN"
+            tvStatusBadge.text = "LAGI NGEGARAP"
             tvStatusBadge.setTextColor(Color.parseColor("#00E676"))
         } else {
-            btnToggleStart.text = "▶  MULAI BOT"
+            btnToggleStart.text = "▶  GAS GARAP"
             btnToggleStart.setBackgroundResource(R.drawable.btn_gradient_start)
             btnBubbleToggle.text = "▶"
             btnBubbleToggle.setTextColor(Color.parseColor("#00E676"))
 
             tvStatusDot.setTextColor(Color.parseColor("#78909C"))
             tvBubbleStatusDot.setTextColor(Color.parseColor("#78909C"))
-            tvStatusBadge.text = "IDLE"
+            tvStatusBadge.text = "SANTAI"
             tvStatusBadge.setTextColor(Color.parseColor("#CFD8DC"))
         }
     }
@@ -334,18 +335,17 @@ class FloatingOverlayService : Service() {
     private fun updateLiveStatus(status: String, count: Int) {
         tvStatusTicker.text = status
         val max = MiChatAutomationService.maxTargetCount
-        tvCounter.text = "$count / $max"
-        tvBubbleCounter.text = "$count/$max"
-        pbProgress.max = max
-        pbProgress.progress = count
+        tvCounter.text = if (max > 0) "$count / $max" else "$count garapan"
+        tvBubbleCounter.text = if (max > 0) "$count/$max" else "$count"
+        applyProgress(count, max)
 
-        if (status.contains("Jeda", ignoreCase = true)) {
-            tvStatusBadge.text = "JEDA"
+        if (status.contains("Napas", ignoreCase = true)) {
+            tvStatusBadge.text = "NAPAS DULU"
             tvStatusBadge.setTextColor(Color.parseColor("#FFD54F"))
             tvStatusDot.setTextColor(Color.parseColor("#FFD54F"))
             tvBubbleStatusDot.setTextColor(Color.parseColor("#FFD54F"))
         } else if (MiChatAutomationService.isRunning) {
-            tvStatusBadge.text = "BERJALAN"
+            tvStatusBadge.text = "LAGI NGEGARAP"
             tvStatusBadge.setTextColor(Color.parseColor("#00E676"))
             tvStatusDot.setTextColor(Color.parseColor("#00E676"))
             tvBubbleStatusDot.setTextColor(Color.parseColor("#00E676"))
@@ -360,31 +360,120 @@ class FloatingOverlayService : Service() {
     private var verifyingLicense = false
     private val LOCK_CODES = setOf("revoked", "expired", "invalid", "not_activated")
 
-    /** Setiap tombol Mulai ditekan: verifikasi key ke server dulu, baru jalankan bot */
+    /** Progress bar hanya tampil kalau user pasang batas garapan per sesi */
+    private fun applyProgress(count: Int, max: Int) {
+        if (!::pbProgress.isInitialized) return
+        if (max > 0) {
+            pbProgress.visibility = View.VISIBLE
+            pbProgress.max = max
+            pbProgress.progress = count
+        } else {
+            pbProgress.visibility = View.GONE
+        }
+    }
+
+    // Popup cek lisensi
+    private lateinit var licenseCheckView: View
+    private lateinit var tvCheckIcon: TextView
+    private lateinit var tvCheckTitle: TextView
+    private lateinit var tvCheckSub: TextView
+    private lateinit var pbCheck: ProgressBar
+
+    private fun initLicenseCheckView() {
+        licenseCheckView = floatingView.findViewById(R.id.layout_license_check)
+        tvCheckIcon = floatingView.findViewById(R.id.tv_license_check_icon)
+        tvCheckTitle = floatingView.findViewById(R.id.tv_license_check_title)
+        tvCheckSub = floatingView.findViewById(R.id.tv_license_check_sub)
+        pbCheck = floatingView.findViewById(R.id.pb_license_check)
+    }
+
+    private fun showCheckPopup() {
+        val compact = layoutBubble.visibility == View.VISIBLE
+        tvCheckTitle.visibility = if (compact) View.GONE else View.VISIBLE
+        tvCheckSub.visibility = if (compact) View.GONE else View.VISIBLE
+        pbCheck.visibility = View.VISIBLE
+        tvCheckIcon.text = "🔐"
+        tvCheckTitle.text = "Ngecek lisensi…"
+        tvCheckSub.text = "Bentar ya, ga usah dipencet terus 🙏"
+        licenseCheckView.animate().cancel()
+        licenseCheckView.alpha = 0f
+        licenseCheckView.scaleX = 0.92f
+        licenseCheckView.scaleY = 0.92f
+        licenseCheckView.visibility = View.VISIBLE
+        licenseCheckView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+        // Ikon gembok berdenyut selama menunggu
+        tvCheckIcon.animate().cancel()
+        pulseIcon()
+    }
+
+    private fun pulseIcon() {
+        if (!::licenseCheckView.isInitialized || licenseCheckView.visibility != View.VISIBLE || !verifyingLicense) return
+        tvCheckIcon.animate().scaleX(1.25f).scaleY(1.25f).setDuration(420).withEndAction {
+            tvCheckIcon.animate().scaleX(1f).scaleY(1f).setDuration(420).withEndAction { pulseIcon() }.start()
+        }.start()
+    }
+
+    /** Tampilkan hasil sebentar (✓ / ✕) lalu tutup popup */
+    private fun finishCheckPopup(ok: Boolean, title: String, sub: String, then: () -> Unit) {
+        pbCheck.visibility = View.INVISIBLE
+        tvCheckIcon.animate().cancel()
+        tvCheckIcon.scaleX = 0.4f; tvCheckIcon.scaleY = 0.4f
+        tvCheckIcon.text = if (ok) "✅" else "⛔"
+        tvCheckIcon.animate().scaleX(1.2f).scaleY(1.2f).setDuration(220)
+            .setInterpolator(android.view.animation.OvershootInterpolator(3f)).start()
+        tvCheckTitle.text = title
+        tvCheckSub.text = sub
+        licenseHandler.postDelayed({
+            licenseCheckView.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(200).withEndAction {
+                licenseCheckView.visibility = View.GONE
+                then()
+            }.start()
+        }, if (ok) 650L else 1600L)
+    }
+
+    /** Setiap tombol Gas ditekan: verifikasi key ke server dulu (popup + loader), baru jalankan bot */
     private fun verifyLicenseThenStart(svc: MiChatAutomationService) {
         if (verifyingLicense) return
         verifyingLicense = true
         btnToggleStart.isEnabled = false
         btnBubbleToggle.isEnabled = false
-        tvStatusTicker.text = "🔐 Memeriksa lisensi…"
+        btnToggleStart.alpha = 0.5f
+        btnBubbleToggle.alpha = 0.5f
+        showCheckPopup()
+        val startedAt = System.currentTimeMillis()
         com.michat.automator.license.LicenseManager.refreshIfDue(this, force = true) { res ->
-            verifyingLicense = false
-            btnToggleStart.isEnabled = true
-            btnBubbleToggle.isEnabled = true
-            val lm = com.michat.automator.license.LicenseManager
-            when {
-                res is com.michat.automator.license.LicenseManager.Result.Fail && res.code in LOCK_CODES ->
-                    showLicenseLocked(res.message)
-                !lm.isValid(this) ->
-                    showLicenseLocked(lm.lastError(this) ?: "Lisensi tidak aktif")
-                else -> {
-                    svc.startBot()
-                    syncRunningState(MiChatAutomationService.isRunning)
-                    if (res is com.michat.automator.license.LicenseManager.Result.Fail && res.code == "network") {
-                        tvStatusTicker.text = "⚠️ Offline — memakai lisensi tersimpan"
+            // Loader tampil minimal 700ms supaya tidak sekadar "kedip"
+            val wait = (700 - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0)
+            licenseHandler.postDelayed({
+                val lm = com.michat.automator.license.LicenseManager
+                val fail = res as? com.michat.automator.license.LicenseManager.Result.Fail
+                val unlock = {
+                    verifyingLicense = false
+                    btnToggleStart.isEnabled = true
+                    btnBubbleToggle.isEnabled = true
+                    btnToggleStart.alpha = 1f
+                    btnBubbleToggle.alpha = 1f
+                }
+                when {
+                    fail != null && fail.code in LOCK_CODES ->
+                        finishCheckPopup(false, "Lisensi ditolak", fail.message) { unlock(); showLicenseLocked(fail.message) }
+                    !lm.isValid(this) -> {
+                        val msg = lm.lastError(this) ?: "Lisensi tidak aktif"
+                        finishCheckPopup(false, "Lisensi ga aktif", msg) { unlock(); showLicenseLocked(msg) }
+                    }
+                    else -> {
+                        val offline = fail?.code == "network"
+                        finishCheckPopup(true,
+                            if (offline) "Offline, pake lisensi tersimpan" else "Lisensi aman, gas! 🔥",
+                            "Sisa ${lm.remainingText(this)}") {
+                            unlock()
+                            svc.startBot()
+                            syncRunningState(MiChatAutomationService.isRunning)
+                        }
                     }
                 }
-            }
+            }, wait)
         }
     }
 
@@ -406,11 +495,11 @@ class FloatingOverlayService : Service() {
 
     private fun showLicenseLocked(message: String) {
         syncRunningState(false)
-        tvStatusBadge.text = "TERKUNCI"
+        tvStatusBadge.text = "KEKUNCI"
         tvStatusBadge.setTextColor(Color.parseColor("#FF5C6C"))
         tvStatusDot.setTextColor(Color.parseColor("#FF5C6C"))
         tvBubbleStatusDot.setTextColor(Color.parseColor("#FF5C6C"))
-        tvStatusTicker.text = "🔒 $message — ketuk untuk aktivasi"
+        tvStatusTicker.text = "🔒 $message — tap buat aktivasi"
         tvStatusTicker.setOnClickListener {
             startActivity(Intent(this, com.michat.automator.ui.MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
@@ -423,10 +512,9 @@ class FloatingOverlayService : Service() {
         updateHistoryDisplay()
         val max = MiChatAutomationService.maxTargetCount
         val count = MiChatAutomationService.sentCount
-        tvCounter.text = "$count / $max"
-        tvBubbleCounter.text = "$count/$max"
-        pbProgress.max = max
-        pbProgress.progress = count
+        tvCounter.text = if (max > 0) "$count / $max" else "$count garapan"
+        tvBubbleCounter.text = if (max > 0) "$count/$max" else "$count"
+        applyProgress(count, max)
         syncRunningState(MiChatAutomationService.isRunning)
     }
 
@@ -440,11 +528,11 @@ class FloatingOverlayService : Service() {
         val target = MiChatAutomationService.targetGender
         when (target) {
             MiChatAutomationService.TargetGender.FEMALE -> {
-                tvTagGender.text = "♀ Perempuan"
+                tvTagGender.text = "♀ Cewek"
                 tvTagGender.setTextColor(Color.parseColor("#FF4081"))
             }
             MiChatAutomationService.TargetGender.MALE -> {
-                tvTagGender.text = "♂ Laki-laki"
+                tvTagGender.text = "♂ Cowok"
                 tvTagGender.setTextColor(Color.parseColor("#448AFF"))
             }
             MiChatAutomationService.TargetGender.ALL -> {
@@ -453,17 +541,17 @@ class FloatingOverlayService : Service() {
             }
         }
 
-        tvTagMode.text = if (MiChatAutomationService.defaultGreetingOnly) "⚡ Sapa Saja" else "✉ Custom"
+        tvTagMode.text = if (MiChatAutomationService.defaultGreetingOnly) "⚡ Sapa bawaan" else "✉ Pesan custom"
         tvTagDelay.text = "⏱ ${MiChatAutomationService.minDelaySec}-${MiChatAutomationService.maxDelaySec}s"
     }
 
     private fun updateHistoryDisplay() {
         val totalCount = HistoryManager.getCount(this)
-        btnWidgetHistory.text = "📜 Riwayat ($totalCount)"
+        btnWidgetHistory.text = "📜 Garapan ($totalCount)"
 
         val records = HistoryManager.getRecords(this)
         if (records.isEmpty()) {
-            tvMiniHistoryContent.text = "Belum ada kontak yang disapa."
+            tvMiniHistoryContent.text = "Belum ada yang digarap."
         } else {
             val sb = StringBuilder()
             val recent = records.take(3)

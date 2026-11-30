@@ -62,7 +62,7 @@ class ActivationActivity : AppCompatActivity() {
             val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             val text = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
             val found = Regex("MCA-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}").find(text.uppercase())?.value
-            if (found != null) etKey.setText(found) else Toast.makeText(this, "Tidak ada key di clipboard", Toast.LENGTH_SHORT).show()
+            if (found != null) etKey.setText(found) else Toast.makeText(this, "Ga ada key di clipboard", Toast.LENGTH_SHORT).show()
         }
 
         btnActivate.setOnClickListener { activate() }
@@ -91,11 +91,11 @@ class ActivationActivity : AppCompatActivity() {
     private fun showStatusBanner() {
         val msg = when (LicenseManager.status(this)) {
             LicenseManager.Status.EXPIRED ->
-                "⏰ " + (LicenseManager.lastError(this) ?: "Masa aktif key sudah habis") + ". Masukkan key baru untuk lanjut."
+                "⏰ " + (LicenseManager.lastError(this) ?: "Key lo udah abis") + ". Masukin key baru buat lanjut."
             LicenseManager.Status.NEEDS_ONLINE ->
-                "📶 Perlu internet untuk memverifikasi lisensi."
+                "📶 Butuh internet buat ngecek lisensi."
             LicenseManager.Status.INVALID ->
-                "⚠️ Lisensi di HP ini tidak valid. Masukkan key lagi."
+                "⚠️ Lisensi di HP ini ga valid. Masukin key lagi."
             else -> null
         }
         tvBanner.visibility = if (msg == null) View.GONE else View.VISIBLE
@@ -105,7 +105,7 @@ class ActivationActivity : AppCompatActivity() {
     private fun activate() {
         val key = etKey.text?.toString()?.trim().orEmpty()
         if (!Regex("^MCA-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$").matches(key.uppercase())) {
-            tilKey.error = "Format key tidak valid"
+            tilKey.error = "Format key-nya salah"
             shake(tilKey)
             return
         }
@@ -118,7 +118,7 @@ class ActivationActivity : AppCompatActivity() {
             when (res) {
                 is LicenseManager.Result.Ok -> {
                     btnActivate.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    Toast.makeText(this, "Aktif ✓ Paket ${res.license.planName}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Aktif ✓ ${res.license.planName}, gas! 🔥", Toast.LENGTH_SHORT).show()
                     goToMain()
                 }
                 is LicenseManager.Result.Fail -> {
@@ -139,7 +139,7 @@ class ActivationActivity : AppCompatActivity() {
     private fun setLoading(loading: Boolean) {
         pb.visibility = if (loading) View.VISIBLE else View.GONE
         btnActivate.isEnabled = !loading
-        btnActivate.text = if (loading) "Memeriksa…" else "🔓  Aktifkan"
+        btnActivate.text = if (loading) "Ngecek…" else "🔓  Aktifin"
     }
 
     private fun copy(label: String, text: String) {

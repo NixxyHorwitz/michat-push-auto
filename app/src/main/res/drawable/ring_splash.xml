@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cincin putus-putus bergradasi; diputar di splash -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:innerRadiusRatio="2.3"
+    android:shape="ring"
+    android:thicknessRatio="22"
+    android:useLevel="false">
+    <gradient
+        android:type="sweep"
+        android:startColor="#0000E5A0"
+        android:centerColor="#8000E5A0"
+        android:endColor="#FFFF3D5A" />
+</shape>

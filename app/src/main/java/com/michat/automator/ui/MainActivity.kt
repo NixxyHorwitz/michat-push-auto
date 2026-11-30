@@ -1,7 +1,8 @@
 package com.michat.automator.ui
 
 import android.animation.ValueAnimator
-import android.content.ComponentName
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -22,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
@@ -33,11 +35,14 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.michat.automator.R
 import com.michat.automator.data.HistoryManager
+import com.michat.automator.license.LicenseManager
 import com.michat.automator.service.FloatingOverlayService
 import com.michat.automator.service.MiChatAutomationService
 import com.michat.automator.service.MiChatAutomationService.TargetGender
 import com.michat.automator.util.AccessibilityHelper
-import com.michat.automator.license.LicenseManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Random
 
 class MainActivity : AppCompatActivity() {
@@ -49,14 +54,20 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
 
+    private lateinit var scroll: NestedScrollView
     private lateinit var contentMain: LinearLayout
-    private lateinit var tvStatusChip: TextView
-    private lateinit var tvStatHistory: TextView
-    private lateinit var tvStatTarget: TextView
-    private lateinit var tvStatTargetLabel: TextView
-    private lateinit var tvStatLimit: TextView
+    private lateinit var chipLicense: TextView
+    private lateinit var tvGreeting: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var tvStatusDot: TextView
+    private lateinit var tvTotal: TextView
+    private lateinit var tvTileTarget: TextView
+    private lateinit var tvTileDelay: TextView
+    private lateinit var tvTileLimit: TextView
 
+    private lateinit var cardGuide: View
     private lateinit var tvPermSub: TextView
+    private lateinit var layoutPermRows: View
     private lateinit var tvPermOverlayIcon: TextView
     private lateinit var tvPermOverlayDesc: TextView
     private lateinit var tvPermAccessIcon: TextView
@@ -68,26 +79,27 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swSkipFriends: SwitchMaterial
     private lateinit var swOnlySapa: SwitchMaterial
     private lateinit var swDefaultGreeting: SwitchMaterial
-
-    private lateinit var cardMessage: LinearLayout
     private lateinit var layoutCustomMessage: LinearLayout
     private lateinit var etMessageTemplate: TextInputEditText
     private lateinit var tvMessagePreview: TextView
 
     private lateinit var sliderDelay: RangeSlider
-    private lateinit var sliderTarget: Slider
     private lateinit var tvDelayValue: TextView
+    private lateinit var swLimit: SwitchMaterial
+    private lateinit var layoutLimit: View
+    private lateinit var sliderTarget: Slider
     private lateinit var tvTargetValue: TextView
 
     private lateinit var tvHistoryCount: TextView
     private lateinit var btnLaunch: MaterialButton
 
-    private var shownHistoryCount = 0
+    private var shownTotal = 0
+    private var permsReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_MiChatAutomator_Main)
         super.onCreate(savedInstanceState)
-        // Gerbang lisensi: tanpa lisensi valid, app hanya menampilkan layar aktivasi
+        // Gerbang lisensi (biasanya sudah dicek di Splash)
         if (!LicenseManager.isValid(this)) {
             ActivationActivity.open(this)
             finish()
@@ -100,8 +112,8 @@ class MainActivity : AppCompatActivity() {
         applyResponsiveWidth()
         restoreSettings()
         setupInteractions()
-        applyLicense()
-        refreshDerivedLabels()
+        refreshLabels()
+        refreshLicenseChip()
         playEntranceAnimation()
     }
 
@@ -110,33 +122,44 @@ class MainActivity : AppCompatActivity() {
         if (!::btnLaunch.isInitialized) return
         LicenseManager.onLicenseChanged = { onLicenseChanged() }
         if (!LicenseManager.isValid(this)) { lockApp(); return }
-        applyLicense()
-        // Selalu verifikasi ke server saat app dibuka/kembali: key yang dihapus/dicabut langsung mengunci app
+        refreshLicenseChip()
+        // Verifikasi ke server tiap app dibuka + tiap 1 menit selama layar ini terbuka
         LicenseManager.refreshIfDue(this, force = true)
         contentMain.removeCallbacks(licenseTicker)
         contentMain.postDelayed(licenseTicker, 60_000L)
         refreshPermissionState()
-        // Beri sistem waktu mengikat layanan sendiri dulu; jika tetap tidak jalan, pulihkan otomatis
         contentMain.postDelayed({
             if (!isFinishing) {
                 refreshPermissionState()
                 autoRepairAccessibility()
             }
         }, 1200)
-        animateHistoryCount(HistoryManager.getCount(this))
+        animateTotal(HistoryManager.getCount(this))
     }
 
-    // ---------------------------------------------------------------- setup
+    override fun onPause() {
+        super.onPause()
+        LicenseManager.onLicenseChanged = null
+        if (::contentMain.isInitialized) contentMain.removeCallbacks(licenseTicker)
+    }
+
+    // ================================================================ setup
 
     private fun bindViews() {
+        scroll = findViewById(R.id.scroll_main)
         contentMain = findViewById(R.id.content_main)
-        tvStatusChip = findViewById(R.id.tv_status_chip)
-        tvStatHistory = findViewById(R.id.tv_stat_history)
-        tvStatTarget = findViewById(R.id.tv_stat_target)
-        tvStatTargetLabel = findViewById(R.id.tv_stat_target_label)
-        tvStatLimit = findViewById(R.id.tv_stat_limit)
+        chipLicense = findViewById(R.id.chip_license)
+        tvGreeting = findViewById(R.id.tv_greeting)
+        tvStatus = findViewById(R.id.tv_status)
+        tvStatusDot = findViewById(R.id.tv_status_dot)
+        tvTotal = findViewById(R.id.tv_total_garapan)
+        tvTileTarget = findViewById(R.id.tv_tile_target)
+        tvTileDelay = findViewById(R.id.tv_tile_delay)
+        tvTileLimit = findViewById(R.id.tv_tile_limit)
 
+        cardGuide = findViewById(R.id.card_guide)
         tvPermSub = findViewById(R.id.tv_perm_sub)
+        layoutPermRows = findViewById(R.id.layout_perm_rows)
         tvPermOverlayIcon = findViewById(R.id.tv_perm_overlay_icon)
         tvPermOverlayDesc = findViewById(R.id.tv_perm_overlay_desc)
         tvPermAccessIcon = findViewById(R.id.tv_perm_access_icon)
@@ -148,15 +171,15 @@ class MainActivity : AppCompatActivity() {
         swSkipFriends = findViewById(R.id.sw_skip_friends)
         swOnlySapa = findViewById(R.id.sw_only_sapa)
         swDefaultGreeting = findViewById(R.id.sw_default_greeting)
-
-        cardMessage = findViewById(R.id.card_message)
         layoutCustomMessage = findViewById(R.id.layout_custom_message)
         etMessageTemplate = findViewById(R.id.et_message_template)
         tvMessagePreview = findViewById(R.id.tv_message_preview)
 
         sliderDelay = findViewById(R.id.slider_delay)
-        sliderTarget = findViewById(R.id.slider_target)
         tvDelayValue = findViewById(R.id.tv_delay_value)
+        swLimit = findViewById(R.id.sw_limit)
+        layoutLimit = findViewById(R.id.layout_limit)
+        sliderTarget = findViewById(R.id.slider_target)
         tvTargetValue = findViewById(R.id.tv_target_value)
 
         tvHistoryCount = findViewById(R.id.tv_main_history_count)
@@ -164,23 +187,28 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.tv_version).text = try {
             "v" + packageManager.getPackageInfo(packageName, 0).versionName
-        } catch (e: Exception) {
-            "v1.0"
+        } catch (e: Exception) { "v1.0" }
+
+        tvGreeting.text = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+            in 4..10 -> "Pagi! Siap ngegarap? ☀️"
+            in 11..14 -> "Siang! Gas ngegarap? 🔥"
+            in 15..18 -> "Sore! Lanjut ngegarap? 🌇"
+            else -> "Malem! Masih kuat ngegarap? 🌙"
         }
     }
 
-    /** Tablet / landscape: konten dibatasi max 640dp dan di tengah supaya tetap enak dibaca */
+    /** Tablet / landscape: konten max 640dp di tengah */
     private fun applyResponsiveWidth() {
-        val cfg = resources.configuration
         val maxWidthDp = 640
-        if (cfg.screenWidthDp > maxWidthDp + 32) {
-            val px = (maxWidthDp * resources.displayMetrics.density).toInt()
+        if (resources.configuration.screenWidthDp > maxWidthDp + 32) {
+            val d = resources.displayMetrics.density
             contentMain.layoutParams = (contentMain.layoutParams as FrameLayout.LayoutParams).apply {
-                width = px
+                width = (maxWidthDp * d).toInt()
             }
-            val btnParent = btnLaunch.layoutParams as FrameLayout.LayoutParams
-            btnParent.width = px - (32 * resources.displayMetrics.density).toInt()
-            btnLaunch.layoutParams = btnParent
+            (btnLaunch.parent as View).layoutParams = ((btnLaunch.parent as View).layoutParams as FrameLayout.LayoutParams).apply {
+                width = (maxWidthDp * d).toInt()
+                gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+            }
         }
     }
 
@@ -201,15 +229,20 @@ class MainActivity : AppCompatActivity() {
         val min = prefs.getInt("min_delay", 3).coerceIn(1, 30).toFloat()
         val max = prefs.getInt("max_delay", 6).coerceIn(1, 30).toFloat()
         sliderDelay.values = listOf(minOf(min, max), maxOf(min, max))
-        sliderTarget.value = prefs.getInt("max_target", 20).coerceIn(1, 200).toFloat()
+
+        swLimit.isChecked = prefs.getBoolean("limit_enabled", false)
+        layoutLimit.visibility = if (swLimit.isChecked) View.VISIBLE else View.GONE
+        sliderTarget.value = prefs.getInt("limit_value", 50).coerceIn(1, 500).toFloat()
+
+        cardGuide.visibility = if (prefs.getBoolean("guide_dismissed", false)) View.GONE else View.VISIBLE
     }
 
     private fun setupInteractions() {
         toggleGender.addOnButtonCheckedListener { group, _, isChecked ->
             if (isChecked) {
                 group.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                refreshDerivedLabels()
-                pop(tvStatTarget)
+                refreshLabels()
+                pop(tvTileTarget)
                 saveSettings()
             }
         }
@@ -223,11 +256,17 @@ class MainActivity : AppCompatActivity() {
 
         swDefaultGreeting.setOnCheckedChangeListener { v, isChecked ->
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            TransitionManager.beginDelayedTransition(
-                findViewById<ViewGroup>(R.id.content_main),
-                AutoTransition().setDuration(220)
-            )
+            animateLayout()
             layoutCustomMessage.visibility = if (isChecked) View.GONE else View.VISIBLE
+            saveSettings()
+        }
+
+        swLimit.setOnCheckedChangeListener { v, isChecked ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            animateLayout()
+            layoutLimit.visibility = if (isChecked) View.VISIBLE else View.GONE
+            refreshLabels()
+            pop(tvTileLimit)
             saveSettings()
         }
 
@@ -246,7 +285,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         sliderDelay.addOnChangeListener { slider, _, fromUser ->
-            refreshDerivedLabels()
+            refreshLabels()
             if (fromUser) slider.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         sliderDelay.addOnSliderTouchListener(object : RangeSlider.OnSliderTouchListener {
@@ -254,7 +293,7 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(slider: RangeSlider) = saveSettings()
         })
         sliderTarget.addOnChangeListener { slider, _, fromUser ->
-            refreshDerivedLabels()
+            refreshLabels()
             if (fromUser) slider.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         sliderTarget.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -262,14 +301,28 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(slider: Slider) = saveSettings()
         })
 
+        findViewById<View>(R.id.btn_guide_ok).setOnClickListener {
+            prefs.edit().putBoolean("guide_dismissed", true).apply()
+            cardGuide.animate().alpha(0f).translationY(-20f).setDuration(220).withEndAction {
+                animateLayout()
+                cardGuide.visibility = View.GONE
+            }.start()
+        }
+
         findViewById<View>(R.id.row_perm_overlay).setOnClickListener { openOverlaySettings() }
         findViewById<View>(R.id.row_perm_access).setOnClickListener { openAccessibilitySettings() }
+        findViewById<View>(R.id.card_permissions).setOnClickListener {
+            // Kalau izin sudah beres, ketuk kartu buat liat detailnya
+            if (permsReady) {
+                animateLayout()
+                layoutPermRows.visibility = if (layoutPermRows.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
 
-        val openHistory = View.OnClickListener {
+        findViewById<View>(R.id.layout_btn_history).setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
-        findViewById<View>(R.id.layout_btn_history).setOnClickListener(openHistory)
-        findViewById<View>(R.id.tile_history).setOnClickListener(openHistory)
+        chipLicense.setOnClickListener { showLicenseDialog() }
 
         findViewById<View>(R.id.layout_credit).setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -280,29 +333,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnLaunch.setOnClickListener { launchBot() }
-        findViewById<View>(R.id.row_license).setOnClickListener { showLicenseDialog() }
         updateMessagePreview()
     }
 
-    // ---------------------------------------------------------------- lisensi
+    // ================================================================ lisensi
 
-    /** Selama layar utama terbuka, cek lisensi ke server tiap 1 menit */
     private val licenseTicker = object : Runnable {
         override fun run() {
             LicenseManager.refreshIfDue(this@MainActivity, force = true)
+            refreshLicenseChip()
             contentMain.postDelayed(this, 60_000L)
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        LicenseManager.onLicenseChanged = null
-        if (::contentMain.isInitialized) contentMain.removeCallbacks(licenseTicker)
-    }
-
     private fun onLicenseChanged() {
         if (isFinishing) return
-        if (!LicenseManager.isValid(this)) lockApp() else applyLicense()
+        if (!LicenseManager.isValid(this)) lockApp() else refreshLicenseChip()
     }
 
     private fun lockApp() {
@@ -311,65 +357,53 @@ class MainActivity : AppCompatActivity() {
         finish()
     }
 
-    /** Terapkan fitur paket: kunci opsi yang tidak termasuk & batasi limit sapaan */
-    private fun applyLicense() {
+    private fun refreshLicenseChip() {
         val lic = LicenseManager.current(this) ?: return
-        val f = lic.features
-        findViewById<TextView>(R.id.tv_license_plan).text = "💎 ${lic.planName}"
-        findViewById<TextView>(R.id.tv_license_remaining).text = LicenseManager.remainingText(this)
-
-        swAnalyzeIcon.isEnabled = f.genderIcon
-        swAnalyzeIcon.text = if (f.genderIcon) "Cek ikon gender di profil" else "Cek ikon gender di profil 🔒"
-        if (!f.genderIcon) swAnalyzeIcon.isChecked = false
-
-        swDefaultGreeting.isEnabled = f.customMessage
-        swDefaultGreeting.text = if (f.customMessage) "Pakai sapaan bawaan MiChat" else "Pakai sapaan bawaan (pesan custom 🔒)"
-        if (!f.customMessage) swDefaultGreeting.isChecked = true
-
-        val max = f.maxTarget.coerceAtLeast(2).toFloat()
-        if (sliderTarget.value > max) sliderTarget.value = max
-        sliderTarget.valueTo = max
-        refreshDerivedLabels()
+        chipLicense.text = if (lic.expiresAt == null) "♾️ Permanen" else "⏳ ${LicenseManager.remainingText(this)}"
     }
 
     private fun showLicenseDialog() {
         val lic = LicenseManager.current(this) ?: return
-        val f = lic.features
         val masked = lic.key.take(8) + "••••-" + lic.key.takeLast(4)
         val exp = lic.expiresAt?.let {
-            java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale("id", "ID")).format(java.util.Date(it))
+            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(it))
         } ?: "Permanen"
-        val yes = "✓"; val no = "🔒"
+        val deviceId = LicenseManager.deviceId(this)
         val msg = "Key: $masked\n" +
-            "Paket: ${lic.planName}\n" +
-            "Berlaku s/d: $exp\n" +
+            "Paket: ${lic.planName} · semua fitur kebuka\n" +
+            "Aktif s/d: $exp\n" +
             "Sisa: ${LicenseManager.remainingText(this)}\n\n" +
-            "Fitur:\n" +
-            "${if (f.genderIcon) yes else no} Cek ikon gender\n" +
-            "${if (f.customMessage) yes else no} Pesan custom\n" +
-            "• Maks. ${f.maxTarget} sapaan/sesi\n\n" +
-            "Device ID: ${LicenseManager.deviceId(this)}"
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Lisensi")
+            "Device ID: $deviceId"
+        AlertDialog.Builder(this)
+            .setTitle("🔑 Lisensi lo")
             .setMessage(msg)
             .setPositiveButton("Cek sekarang") { _, _ ->
                 LicenseManager.refreshIfDue(this, force = true) { res ->
                     val text = when (res) {
-                        is LicenseManager.Result.Ok -> "Lisensi diperbarui ✓"
+                        is LicenseManager.Result.Ok -> "Lisensi aman ✓"
                         is LicenseManager.Result.Fail -> res.message
-                        null -> "Sedang memeriksa…"
+                        null -> "Barusan udah dicek ✓"
                     }
+                    refreshLicenseChip()
                     Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNeutralButton("Ganti key") { _, _ ->
-                LicenseManager.signOut(this)
+            .setNeutralButton("Salin Device ID") { _, _ ->
+                val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Device ID", deviceId))
+                Toast.makeText(this, "Device ID disalin", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Tutup", null)
+            .setNegativeButton("Ganti key") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setMessage("Yakin mau keluar dari key ini? Lo harus masukin key lagi.")
+                    .setPositiveButton("Ya, ganti") { _, _ -> LicenseManager.signOut(this) }
+                    .setNegativeButton("Batal", null)
+                    .show()
+            }
             .show()
     }
 
-    // ---------------------------------------------------------------- state
+    // ================================================================ state
 
     private fun selectedTarget(): TargetGender = when (toggleGender.checkedButtonId) {
         R.id.btn_gender_male -> TargetGender.MALE
@@ -377,31 +411,30 @@ class MainActivity : AppCompatActivity() {
         else -> TargetGender.FEMALE
     }
 
-    private fun refreshDerivedLabels() {
+    private fun refreshLabels() {
         val values = sliderDelay.values
         val min = values[0].toInt()
         val max = values.getOrElse(1) { values[0] }.toInt()
-        tvDelayValue.text = if (min == max) "$min dtk" else "$min – $max dtk"
+        val delayText = if (min == max) "$min dtk" else "$min – $max dtk"
+        tvDelayValue.text = delayText
+        tvTileDelay.text = delayText.replace(" – ", "–")
 
         val limit = sliderTarget.value.toInt()
-        tvTargetValue.text = "$limit kontak"
-        tvStatLimit.text = limit.toString()
+        tvTargetValue.text = "$limit garapan"
+        tvTileLimit.text = if (swLimit.isChecked) "$limit" else "∞"
 
         when (selectedTarget()) {
             TargetGender.FEMALE -> {
-                tvStatTarget.text = "♀"
-                tvStatTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_pink))
-                tvStatTargetLabel.text = "Target cewek"
+                tvTileTarget.text = "♀ Cewek"
+                tvTileTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_pink))
             }
             TargetGender.MALE -> {
-                tvStatTarget.text = "♂"
-                tvStatTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_blue))
-                tvStatTargetLabel.text = "Target cowok"
+                tvTileTarget.text = "♂ Cowok"
+                tvTileTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_blue))
             }
             TargetGender.ALL -> {
-                tvStatTarget.text = "⚥"
-                tvStatTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_accent))
-                tvStatTargetLabel.text = "Semua gender"
+                tvTileTarget.text = "⚥ Semua"
+                tvTileTarget.setTextColor(ContextCompat.getColor(this, R.color.nx_accent))
             }
         }
     }
@@ -418,28 +451,26 @@ class MainActivity : AppCompatActivity() {
             .putString("template", etMessageTemplate.text?.toString() ?: DEFAULT_TEMPLATE)
             .putInt("min_delay", values[0].toInt())
             .putInt("max_delay", values.getOrElse(1) { values[0] }.toInt())
-            .putInt("max_target", sliderTarget.value.toInt())
+            .putBoolean("limit_enabled", swLimit.isChecked)
+            .putInt("limit_value", sliderTarget.value.toInt())
             .apply()
     }
 
     private fun updateMessagePreview() {
         val tpl = etMessageTemplate.text?.toString()?.trim().orEmpty()
-        tvMessagePreview.text = if (tpl.isEmpty()) "Tulis template dulu…" else "“${parseSpintax(tpl)}”"
+        tvMessagePreview.text = if (tpl.isEmpty()) "Tulis pesannya dulu…" else "“${parseSpintax(tpl)}”"
     }
+
+    // ================================================================ izin
 
     private fun hasOverlayPermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
 
-    /** Benar hanya jika layanan BENAR-BENAR berjalan (bukan sekadar tercatat aktif di Setelan) */
     private fun isAccessibilityEnabled(): Boolean = AccessibilityHelper.isRunning()
 
     private var repairInFlight = false
     private var lastRepairAt = 0L
 
-    /**
-     * Dipanggil saat app dibuka/kembali. Jika layanan tidak berjalan (mis. setelah app ditutup paksa),
-     * aktifkan ulang otomatis bila izin WRITE_SECURE_SETTINGS sudah diberikan.
-     */
     private fun autoRepairAccessibility() {
         if (AccessibilityHelper.isRunning() || repairInFlight) return
         if (!AccessibilityHelper.canSelfRepair(this)) return
@@ -447,13 +478,13 @@ class MainActivity : AppCompatActivity() {
         if (now - lastRepairAt < 5000) return
         lastRepairAt = now
         repairInFlight = true
-        tvPermAccessDesc.text = "Mengaktifkan ulang otomatis…"
+        tvPermAccessDesc.text = "Nyalain ulang otomatis…"
         tvPermAccessDesc.setTextColor(ContextCompat.getColor(this, R.color.nx_warn))
         AccessibilityHelper.repair(this) { ok ->
             repairInFlight = false
             if (isFinishing) return@repair
             refreshPermissionState()
-            if (ok) Toast.makeText(this, "Aksesibilitas aktif kembali ✓", Toast.LENGTH_SHORT).show()
+            if (ok) Toast.makeText(this, "Aksesibilitas nyala lagi ✓", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -461,27 +492,30 @@ class MainActivity : AppCompatActivity() {
         val overlay = hasOverlayPermission()
         val a11yState = AccessibilityHelper.state(this)
         val access = a11yState == AccessibilityHelper.State.RUNNING
-        stylePermission(tvPermOverlayIcon, tvPermOverlayDesc, overlay, "Untuk tombol kontrol melayang")
+        stylePermission(tvPermOverlayIcon, tvPermOverlayDesc, overlay, "Buat widget melayang · tap buat nyalain")
         val accessHint = when {
             a11yState == AccessibilityHelper.State.STUCK && !AccessibilityHelper.canSelfRepair(this) ->
-                "Terputus setelah app ditutup. Ketuk untuk memperbaiki"
-            a11yState == AccessibilityHelper.State.STUCK -> "Terputus, mengaktifkan ulang…"
-            else -> "Untuk membaca & menekan layar MiChat"
+                "Putus abis app ditutup · tap buat benerin"
+            a11yState == AccessibilityHelper.State.STUCK -> "Putus, lagi dinyalain ulang…"
+            else -> "Biar bot bisa baca & mencet layar · tap buat nyalain"
         }
         stylePermission(tvPermAccessIcon, tvPermAccessDesc, access, accessHint)
-        if (access) {
-            tvPermAccessDesc.text = if (AccessibilityHelper.canSelfRepair(this))
-                "Aktif · pulih otomatis jika app ditutup" else "Aktif"
-        }
+        if (access && AccessibilityHelper.canSelfRepair(this)) tvPermAccessDesc.text = "Nyala · auto pulih kalo app ditutup"
 
         val ready = overlay && access
-        val doneCount = listOf(overlay, access).count { it }
-        tvPermSub.text = if (ready) "Semua izin aktif — siap jalan ✨" else "$doneCount dari 2 izin aktif. Ketuk untuk mengaktifkan."
+        val wasReady = permsReady
+        permsReady = ready
+        tvPermSub.text = if (ready) "Semua izin aman ✓ (tap buat detail)" else "${listOf(overlay, access).count { it }} dari 2 beres. Tap yang kuning ya"
+        tvPermSub.setTextColor(ContextCompat.getColor(this, if (ready) R.color.nx_primary else R.color.nx_warn))
+        if (ready != wasReady || !ready) layoutPermRows.visibility = if (ready) View.GONE else View.VISIBLE
 
-        val chipColor = ContextCompat.getColor(this, if (ready) R.color.nx_primary else R.color.nx_warn)
-        tvStatusChip.text = if (MiChatAutomationService.isRunning) "● Berjalan" else if (ready) "● Siap" else "● Perlu izin"
-        tvStatusChip.setTextColor(chipColor)
-        tvStatusChip.backgroundTintList = ColorStateList.valueOf(withAlpha(chipColor, 0x26))
+        val color = ContextCompat.getColor(this, if (ready) R.color.nx_primary else R.color.nx_warn)
+        tvStatusDot.setTextColor(color)
+        tvStatus.text = when {
+            MiChatAutomationService.isRunning -> "Lagi ngegarap… 🔥"
+            ready -> "Siap gas 🔥"
+            else -> "Beresin izin dulu ya ⚠️"
+        }
     }
 
     private fun stylePermission(icon: TextView, desc: TextView, granted: Boolean, defaultDesc: String) {
@@ -489,17 +523,13 @@ class MainActivity : AppCompatActivity() {
         icon.text = if (granted) "✓" else "!"
         icon.setTextColor(color)
         icon.backgroundTintList = ColorStateList.valueOf(withAlpha(color, 0x2E))
-        desc.text = if (granted) "Aktif" else defaultDesc
-        desc.setTextColor(
-            ContextCompat.getColor(this, if (granted) R.color.nx_primary else R.color.nx_text_3)
-        )
+        desc.text = if (granted) "Nyala" else defaultDesc
+        desc.setTextColor(ContextCompat.getColor(this, if (granted) R.color.nx_primary else R.color.nx_text_3))
     }
-
-    // ---------------------------------------------------------------- actions
 
     private fun openOverlaySettings() {
         if (hasOverlayPermission()) {
-            Toast.makeText(this, "Izin tampil di atas aplikasi sudah aktif ✓", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Izin ini udah nyala ✓", Toast.LENGTH_SHORT).show()
             return
         }
         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -507,7 +537,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openAccessibilitySettings() {
         if (isAccessibilityEnabled()) {
-            Toast.makeText(this, "Layanan aksesibilitas sudah aktif ✓", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Aksesibilitas udah nyala ✓", Toast.LENGTH_SHORT).show()
             return
         }
         if (AccessibilityHelper.canSelfRepair(this)) {
@@ -515,63 +545,55 @@ class MainActivity : AppCompatActivity() {
             autoRepairAccessibility()
             return
         }
-        showAutoRepairSetupDialog()
+        showAccessibilityHelp()
     }
 
-    /** Jelaskan cara mengaktifkan pemulihan otomatis (sekali saja lewat adb) atau buka Setelan manual */
-    private fun showAutoRepairSetupDialog() {
-        val cmd = AccessibilityHelper.adbGrantCommand(this)
+    private fun showAccessibilityHelp() {
         val stuck = AccessibilityHelper.state(this) == AccessibilityHelper.State.STUCK
-        val manual = if (stuck)
-            "Layanan tercatat aktif tapi terputus. Di Setelan, MATIKAN lalu HIDUPKAN lagi 'MiChat Push Auto'."
+        val msg = if (stuck)
+            "Layanannya keliatan nyala tapi putus. Di Setelan, MATIIN lalu NYALAIN lagi \"MiChat Push Auto\"."
         else
-            "Di Setelan, aktifkan 'MiChat Push Auto'."
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Aksesibilitas tidak berjalan")
-            .setMessage(
-                "$manual\n\n" +
-                "Supaya tidak perlu begini lagi setiap app ditutup, jalankan perintah ini SEKALI dari komputer " +
-                "(HP tersambung USB debugging):\n\n$cmd\n\n" +
-                "Setelah itu app akan mengaktifkan ulang aksesibilitas sendiri saat dibuka."
-            )
-            .setPositiveButton("Buka Setelan") { _, _ ->
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            "Di Setelan → Aksesibilitas, cari \"MiChat Push Auto\" terus nyalain."
+        AlertDialog.Builder(this)
+            .setTitle("Nyalain aksesibilitas")
+            .setMessage(msg)
+            .setPositiveButton("Buka Setelan") { _, _ -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            .setNeutralButton("Salin perintah adb") { _, _ ->
+                val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("adb", AccessibilityHelper.adbGrantCommand(this)))
+                Toast.makeText(this, "Perintah buat auto-pulih disalin", Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("Salin perintah") { _, _ ->
-                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
-                Toast.makeText(this, "Perintah disalin", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Tutup", null)
+            .setNegativeButton("Nanti", null)
             .show()
     }
+
+    // ================================================================ gas
 
     private fun launchBot() {
         btnLaunch.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         pop(btnLaunch)
 
         if (!LicenseManager.isValid(this)) { lockApp(); return }
-
         if (!hasOverlayPermission()) {
-            shakeAndScrollTo(R.id.card_permissions)
-            Toast.makeText(this, "Aktifkan izin tampil di atas aplikasi dulu", Toast.LENGTH_SHORT).show()
+            focusCard(R.id.card_permissions)
+            Toast.makeText(this, "Nyalain izin tampil di atas app dulu ya", Toast.LENGTH_SHORT).show()
             openOverlaySettings()
             return
         }
         if (!isAccessibilityEnabled()) {
-            shakeAndScrollTo(R.id.card_permissions)
+            focusCard(R.id.card_permissions)
             if (AccessibilityHelper.canSelfRepair(this)) {
-                Toast.makeText(this, "Mengaktifkan ulang aksesibilitas, coba lagi sebentar…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Nyalain ulang aksesibilitas, coba lagi bentar…", Toast.LENGTH_SHORT).show()
                 lastRepairAt = 0L
                 autoRepairAccessibility()
             } else {
-                showAutoRepairSetupDialog()
+                showAccessibilityHelp()
             }
             return
         }
         if (!swDefaultGreeting.isChecked && etMessageTemplate.text.isNullOrBlank()) {
-            shakeAndScrollTo(R.id.card_message)
-            etMessageTemplate.error = "Template tidak boleh kosong"
+            focusCard(R.id.card_message)
+            etMessageTemplate.error = "Pesannya jangan kosong"
             return
         }
 
@@ -588,16 +610,20 @@ class MainActivity : AppCompatActivity() {
             etMessageTemplate.text?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: DEFAULT_TEMPLATE
         MiChatAutomationService.minDelaySec = values[0].toInt()
         MiChatAutomationService.maxDelaySec = values.getOrElse(1) { values[0] }.toInt()
-        MiChatAutomationService.maxTargetCount = sliderTarget.value.toInt()
+        MiChatAutomationService.maxTargetCount = if (swLimit.isChecked) sliderTarget.value.toInt() else 0
 
         startService(Intent(this, FloatingOverlayService::class.java))
-        Toast.makeText(this, "Kontrol melayang aktif — tekan ▶ di MiChat", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Widget nongol — pencet ▶ GAS GARAP di MiChat", Toast.LENGTH_LONG).show()
 
         packageManager.getLaunchIntentForPackage("com.michatapp.im")?.let { startActivity(it) }
-            ?: Toast.makeText(this, "MiChat belum terpasang", Toast.LENGTH_LONG).show()
+            ?: Toast.makeText(this, "MiChat belum ke-install", Toast.LENGTH_LONG).show()
     }
 
-    // ---------------------------------------------------------------- animation helpers
+    // ================================================================ animasi
+
+    private fun animateLayout() {
+        TransitionManager.beginDelayedTransition(contentMain, AutoTransition().setDuration(220))
+    }
 
     private fun playEntranceAnimation() {
         val d = resources.displayMetrics.density
@@ -605,48 +631,39 @@ class MainActivity : AppCompatActivity() {
             val child = contentMain.getChildAt(i)
             child.alpha = 0f
             child.translationY = 24 * d
-            child.animate()
-                .alpha(1f).translationY(0f)
-                .setStartDelay(60L * i)
-                .setDuration(380)
-                .setInterpolator(DecelerateInterpolator())
-                .start()
+            child.animate().alpha(1f).translationY(0f)
+                .setStartDelay(50L * i).setDuration(360)
+                .setInterpolator(DecelerateInterpolator()).start()
         }
-        btnLaunch.scaleX = 0.9f
-        btnLaunch.scaleY = 0.9f
-        btnLaunch.alpha = 0f
+        btnLaunch.scaleX = 0.9f; btnLaunch.scaleY = 0.9f; btnLaunch.alpha = 0f
         btnLaunch.animate().scaleX(1f).scaleY(1f).alpha(1f)
             .setStartDelay(250).setDuration(420)
             .setInterpolator(OvershootInterpolator(1.6f)).start()
     }
 
-    private fun animateHistoryCount(target: Int) {
-        val from = shownHistoryCount
-        shownHistoryCount = target
-        tvHistoryCount.text = if (target == 0) "Belum ada kontak disapa" else "$target kontak telah disapa"
-        if (from == target) {
-            tvStatHistory.text = target.toString()
-            return
-        }
+    private fun animateTotal(target: Int) {
+        val from = shownTotal
+        shownTotal = target
+        tvHistoryCount.text = if (target == 0) "Belum ada yang digarap" else "$target orang udah digarap"
+        if (from == target) { tvTotal.text = target.toString(); return }
         ValueAnimator.ofInt(from, target).apply {
-            duration = 700
+            duration = 800
             interpolator = DecelerateInterpolator()
-            addUpdateListener { tvStatHistory.text = (it.animatedValue as Int).toString() }
+            addUpdateListener { tvTotal.text = (it.animatedValue as Int).toString() }
             start()
         }
     }
 
     private fun pop(v: View) {
         v.animate().cancel()
-        v.scaleX = 0.92f
-        v.scaleY = 0.92f
+        v.scaleX = 0.92f; v.scaleY = 0.92f
         v.animate().scaleX(1f).scaleY(1f).setDuration(260)
             .setInterpolator(OvershootInterpolator(3f)).start()
     }
 
-    private fun shakeAndScrollTo(viewId: Int) {
+    private fun focusCard(viewId: Int) {
         val target = findViewById<View>(viewId)
-        findViewById<NestedScrollView>(R.id.scroll_main).smoothScrollTo(0, (target.top - 16).coerceAtLeast(0))
+        scroll.smoothScrollTo(0, (target.top - 16).coerceAtLeast(0))
         val d = resources.displayMetrics.density
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 420
@@ -666,8 +683,8 @@ class MainActivity : AppCompatActivity() {
         val random = Random()
         var guard = 0
         while (regex.containsMatchIn(result) && guard++ < 20) {
-            result = regex.replace(result) { match ->
-                val choices = match.groupValues[1].split("|")
+            result = regex.replace(result) { m ->
+                val choices = m.groupValues[1].split("|")
                 choices[random.nextInt(choices.size)]
             }
         }

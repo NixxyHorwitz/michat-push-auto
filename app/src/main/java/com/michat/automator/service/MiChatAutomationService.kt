@@ -21,9 +21,9 @@ import java.util.Random
 class MiChatAutomationService : AccessibilityService() {
 
     enum class TargetGender(val label: String) {
-        FEMALE("Hanya Perempuan"),
-        MALE("Hanya Laki-laki"),
-        ALL("Semua Gender")
+        FEMALE("Cewek"),
+        MALE("Cowok"),
+        ALL("Semua")
     }
 
     companion object {
@@ -60,7 +60,7 @@ class MiChatAutomationService : AccessibilityService() {
         // Delay & Limit
         var minDelaySec: Int = 3
         var maxDelaySec: Int = 6
-        var maxTargetCount: Int = 20
+        var maxTargetCount: Int = 0 // 0 = tanpa batas
 
         var sentCount: Int = 0
         var statusListener: ((String, Int) -> Unit)? = null
@@ -131,13 +131,12 @@ class MiChatAutomationService : AccessibilityService() {
         if (isRunning) return
         // Lisensi wajib valid; fitur dibatasi sesuai paket (tidak bisa diakali dari UI)
         if (!LicenseManager.isValid(applicationContext)) {
-            updateStatus("🔒 Lisensi tidak aktif. Buka aplikasi untuk aktivasi.")
+            updateStatus("🔒 Lisensi ga aktif. Buka app buat aktivasi.")
             return
         }
         val f = LicenseManager.features(applicationContext)
         if (!f.genderIcon) enableAnalyzeByIcon = false
         if (!f.customMessage) defaultGreetingOnly = true
-        maxTargetCount = maxTargetCount.coerceIn(1, f.maxTarget.coerceAtLeast(1))
         lastLicenseCheck = System.currentTimeMillis()
         isRunning = true
         sentCount = 0
@@ -154,7 +153,7 @@ class MiChatAutomationService : AccessibilityService() {
         noScrollProgressCount = 0
         unknownScreenSince = 0L
 
-        updateStatus("Bot aktif! Target: ${targetGender.label}")
+        updateStatus("Gas! Incaran: ${targetGender.label} 🔥")
         handler.removeCallbacks(botLoopRunnable)
         handler.post(botLoopRunnable)
     }
@@ -164,7 +163,7 @@ class MiChatAutomationService : AccessibilityService() {
         isWaitingCooldown = false
         handler.removeCallbacksAndMessages(null)
         FloatingOverlayService.hideTargetMarker()
-        updateStatus("Bot dihentikan.")
+        updateStatus("Bot rehat dulu ✋")
     }
 
     private fun evaluateAndAct(root: AccessibilityNodeInfo) {
@@ -177,13 +176,13 @@ class MiChatAutomationService : AccessibilityService() {
         }
         // Cek lokal tiap putaran (tanpa internet): habis/dihapus/dicabut → bot berhenti seketika
         if (!LicenseManager.isValid(applicationContext)) {
-            updateStatus("🔒 Lisensi habis/tidak aktif. Bot dihentikan.")
+            updateStatus("🔒 Lisensi abis/ga aktif. Bot distop.")
             stopBot()
             return
         }
 
-        if (sentCount >= maxTargetCount) {
-            updateStatus("Target tercapai ($sentCount/$maxTargetCount). Selesai!")
+        if (maxTargetCount > 0 && sentCount >= maxTargetCount) {
+            updateStatus("Target sesi kelar ($sentCount/$maxTargetCount) 🎉")
             stopBot()
             return
         }
@@ -231,12 +230,12 @@ class MiChatAutomationService : AccessibilityService() {
 
         if (peopleNearbyItem != null) {
             lastActionTime = now
-            updateStatus("Buka Pengguna di Sekitar...")
+            updateStatus("Buka Pengguna di Sekitar…")
             clickNode(peopleNearbyItem)
             return
         } else if (tabContacts != null) {
             lastActionTime = now
-            updateStatus("Buka tab Teman...")
+            updateStatus("Buka tab Teman…")
             clickNode(tabContacts)
             return
         }
@@ -249,7 +248,7 @@ class MiChatAutomationService : AccessibilityService() {
             } else if (now - unknownScreenSince > UNKNOWN_SCREEN_TIMEOUT_MS) {
                 unknownScreenSince = 0L
                 lastActionTime = now
-                updateStatus("Layar lain terdeteksi, kembali ke daftar...")
+                updateStatus("Nyasar ke layar lain, balik ke list…")
                 performGlobalAction(GLOBAL_ACTION_BACK)
             }
         }
@@ -267,12 +266,12 @@ class MiChatAutomationService : AccessibilityService() {
         val genderStr = currentTargetGender
 
         if (defaultGreetingOnly) {
-            updateStatus("Kirim sapaan default...")
+            updateStatus("Kirim sapaan bawaan…")
             clickNode(sendBtn)
             hasSentGreetingForCurrentTarget = true
             sentCount++
             HistoryManager.addRecord(applicationContext, targetName, genderStr, "Sapaan Default")
-            updateStatus("Terkirim: $targetName ($sentCount/$maxTargetCount)")
+            updateStatus(if (maxTargetCount > 0) "✅ Kegarap: $targetName ($sentCount/$maxTargetCount)" else "✅ Kegarap: $targetName (#$sentCount)")
 
             handler.postDelayed({
                 if (findNodeById(rootInActiveWindow ?: return@postDelayed, "com.michatapp.im:id/request_information") != null) {
@@ -280,7 +279,7 @@ class MiChatAutomationService : AccessibilityService() {
                 }
             }, 300)
         } else {
-            updateStatus("Ketik pesan custom...")
+            updateStatus("Ngetik pesan custom…")
             val msg = parseSpintax(messageTemplate)
             val args = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, msg)
@@ -289,12 +288,12 @@ class MiChatAutomationService : AccessibilityService() {
 
             handler.postDelayed({
                 if (!isRunning) return@postDelayed
-                updateStatus("Tekan Kirim...")
+                updateStatus("Pencet Kirim…")
                 clickNode(sendBtn)
                 hasSentGreetingForCurrentTarget = true
                 sentCount++
                 HistoryManager.addRecord(applicationContext, targetName, genderStr, "Pesan Custom")
-                updateStatus("Terkirim: $targetName ($sentCount/$maxTargetCount)")
+                updateStatus(if (maxTargetCount > 0) "✅ Kegarap: $targetName ($sentCount/$maxTargetCount)" else "✅ Kegarap: $targetName (#$sentCount)")
 
                 handler.postDelayed({
                     if (findNodeById(rootInActiveWindow ?: return@postDelayed, "com.michatapp.im:id/request_information") != null) {
@@ -313,7 +312,7 @@ class MiChatAutomationService : AccessibilityService() {
         val btnText = actionText.text?.toString() ?: ""
 
         if (hasSentGreetingForCurrentTarget) {
-            updateStatus("Kembali ke Pengguna di Sekitar...")
+            updateStatus("Balik ke list…")
             performGlobalAction(GLOBAL_ACTION_BACK)
             hasSentGreetingForCurrentTarget = false
 
@@ -328,7 +327,7 @@ class MiChatAutomationService : AccessibilityService() {
             // Cek riwayat: nama yang sudah pernah disapa tidak dikirimi lagi
             if (HistoryManager.isAlreadySent(applicationContext, profileName)) {
                 sentUserSet.add(key(profileName))
-                updateStatus("Sudah ada di riwayat: $profileName. Lewati...")
+                updateStatus("Udah pernah digarap: $profileName, skip")
                 performGlobalAction(GLOBAL_ACTION_BACK)
                 return
             }
@@ -338,7 +337,7 @@ class MiChatAutomationService : AccessibilityService() {
 
         if (!btnText.contains("Sapa Dia", ignoreCase = true)) {
             if (onlySapaDia) {
-                updateStatus("Sudah pernah chat/teman. Lewati...")
+                updateStatus("Udah temenan/pernah chat, skip")
             }
             performGlobalAction(GLOBAL_ACTION_BACK)
             return
@@ -349,17 +348,17 @@ class MiChatAutomationService : AccessibilityService() {
         currentTargetGender = genderLabel(gender)
         val who = profileName ?: currentTargetName ?: "Pengguna"
         if (targetGender == TargetGender.FEMALE && gender == GenderAnalyzer.Gender.MALE) {
-            updateStatus("Skip Laki-laki (ikon biru): $who")
+            updateStatus("Skip cowok (ikon biru): $who")
             performGlobalAction(GLOBAL_ACTION_BACK)
             return
         }
         if (targetGender == TargetGender.MALE && gender == GenderAnalyzer.Gender.FEMALE) {
-            updateStatus("Skip Perempuan (ikon pink): $who")
+            updateStatus("Skip cewek (ikon pink): $who")
             performGlobalAction(GLOBAL_ACTION_BACK)
             return
         }
 
-        updateStatus("Buka Sapa Dia: $who ($currentTargetGender)")
+        updateStatus("Sapa Dia: $who ($currentTargetGender)")
         clickNode(actionText.parent ?: actionText)
     }
 
@@ -408,7 +407,7 @@ class MiChatAutomationService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         profileShotAttempts++
         isWaitingCooldown = true
-        updateStatus("🔍 Cek ikon gender...")
+        updateStatus("🔍 Ngecek ikon gender…")
         try {
             takeScreenshot(
                 Display.DEFAULT_DISPLAY,
@@ -513,12 +512,12 @@ class MiChatAutomationService : AccessibilityService() {
 
                     if (targetGender == TargetGender.FEMALE && detectedGender == GenderAnalyzer.Gender.MALE) {
                         sentUserSet.add(nameKey)
-                        updateStatus("Skip Laki-laki: $nickname")
+                        updateStatus("Skip cowok: $nickname")
                         continue
                     }
                     if (targetGender == TargetGender.MALE && detectedGender == GenderAnalyzer.Gender.FEMALE) {
                         sentUserSet.add(nameKey)
-                        updateStatus("Skip Perempuan: $nickname")
+                        updateStatus("Skip cewek: $nickname")
                         continue
                     }
                 }
@@ -528,7 +527,7 @@ class MiChatAutomationService : AccessibilityService() {
                 currentTargetName = nickname
                 currentTargetGender = genderLabel(detectedGender)
                 hasSentGreetingForCurrentTarget = false
-                updateStatus("🎯 Memilih: $nickname ($currentTargetGender)")
+                updateStatus("🎯 Ngincer: $nickname")
                 foundNextUser = true
 
                 // Tampilkan Marker Border Seleksi visual tepat di atas profil yang dipilih
@@ -567,12 +566,12 @@ class MiChatAutomationService : AccessibilityService() {
         lastListSignature = signature
 
         if (noScrollProgressCount >= MAX_NO_PROGRESS_SCROLLS) {
-            updateStatus("Semua kontak sudah diproses sampai bawah ($sentCount terkirim). Selesai!")
+            updateStatus("List udah mentok bawah, $sentCount kegarap 🎉")
             stopBot()
             return
         }
 
-        updateStatus("Gulir mencari target baru...")
+        updateStatus("Scroll nyari incaran baru…")
         scrollDown(listRect)
     }
 
@@ -588,12 +587,12 @@ class MiChatAutomationService : AccessibilityService() {
                 }
 
                 if (current > 0) {
-                    updateStatus("Jeda aman: ${current}s...")
+                    updateStatus("Napas dulu ${current}s…")
                     current--
                     handler.postDelayed(this, 1000)
                 } else {
                     isWaitingCooldown = false
-                    updateStatus("Mencari target berikutnya...")
+                    updateStatus("Nyari incaran berikutnya…")
                 }
             }
         }
@@ -611,7 +610,7 @@ class MiChatAutomationService : AccessibilityService() {
     private fun scrollDown(listRect: Rect) {
         FloatingOverlayService.hideTargetMarker()
         isWaitingCooldown = true
-        updateStatus("📜 Menggulir mencari profil baru...")
+        updateStatus("📜 Scroll nyari incaran…")
 
         val listHeight = listRect.height().toFloat()
         val startY = listRect.top + listHeight * 0.75f

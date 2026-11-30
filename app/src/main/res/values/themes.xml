@@ -27,7 +27,23 @@
         <item name="android:textColorHint">@color/nx_text_3</item>
     </style>
 
+    <!-- Splash: latar gelap langsung saat app dibuka (tanpa layar putih) -->
+    <style name="Theme.MiChatAutomator.Splash" parent="Theme.MiChatAutomator.Main">
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+    </style>
+
     <style name="Nx" />
+
+    <!-- Bulatan nomor langkah (1–5) di tiap kartu -->
+    <style name="Nx.StepBadge">
+        <item name="android:layout_width">30dp</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:background">@drawable/bg_step_badge</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/nx_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 
     <style name="Nx.SectionTitle">
         <item name="android:layout_width">wrap_content</item>

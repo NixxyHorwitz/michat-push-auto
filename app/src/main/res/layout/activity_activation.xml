@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Masukkan key lisensi untuk membuka aplikasi"
+            android:text="Masukin key lisensi buat buka app-nya"
             android:textColor="@color/nx_text_2"
             android:textSize="14sp" />
 
@@ -106,7 +106,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:letterSpacing="0"
-                android:text="🔓  Aktifkan"
+                android:text="🔓  Aktifin"
                 android:textAllCaps="false"
                 android:textColor="@color/nx_on_primary"
                 android:textSize="16sp"
@@ -184,7 +184,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="1 key hanya untuk 1 HP. Belum punya key? Hubungi penjual."
+            android:text="1 key buat 1 HP. Belum punya key? Chat penjualnya ya."
             android:textColor="@color/nx_text_3"
             android:textSize="12sp" />
 

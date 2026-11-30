@@ -109,7 +109,7 @@
                     android:id="@+id/tv_widget_counter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0 / 20"
+                    android:text="0"
                     android:textColor="#00E5FF"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -132,7 +132,7 @@
                 android:id="@+id/tv_widget_status_ticker"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Siap dijalankan"
+                android:text="Siap gas 🔥"
                 android:textColor="#90A4AE"
                 android:textSize="10.5sp"
                 android:maxLines="2"
@@ -193,7 +193,7 @@
             android:id="@+id/btn_toggle_start"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:text="▶  MULAI BOT"
+            android:text="▶  GAS GARAP"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
@@ -211,7 +211,7 @@
                 android:layout_width="0dp"
                 android:layout_height="32dp"
                 android:layout_weight="1"
-                android:text="📜 Riwayat (0)"
+                android:text="📜 Garapan (0)"
                 android:textSize="10.5sp"
                 android:textColor="#00E5FF"
                 android:background="@drawable/btn_secondary_dark"
@@ -250,7 +250,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Terakhir Disapa:"
+                    android:text="Terakhir digarap:"
                     android:textColor="#90A4AE"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -270,7 +270,7 @@
                 android:id="@+id/tv_mini_history_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Belum ada riwayat"
+                android:text="Belum ada garapan"
                 android:textColor="#ECEFF1"
                 android:textSize="10.5sp"
                 android:lineSpacingExtra="3dp"
@@ -314,7 +314,7 @@
                 android:id="@+id/tv_bubble_counter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0/20"
+                android:text="0"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -343,6 +343,60 @@
             android:background="@drawable/btn_secondary_dark"
             android:padding="0dp" />
 
+    </LinearLayout>
+
+    <!-- Popup pengecekan lisensi (muncul saat tombol Gas ditekan) -->
+    <LinearLayout
+        android:id="@+id/layout_license_check"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_license_check"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp">
+
+            <ProgressBar
+                android:id="@+id/pb_license_check"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="true"
+                android:indeterminateTint="#00E5A0" />
+
+            <TextView
+                android:id="@+id/tv_license_check_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="🔐"
+                android:textSize="20sp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_license_check_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Ngecek lisensi…"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_license_check_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:text="Bentar ya, ga usah dipencet terus 🙏"
+            android:textColor="#A0A8B8"
+            android:textSize="12sp" />
     </LinearLayout>
 
 </FrameLayout>

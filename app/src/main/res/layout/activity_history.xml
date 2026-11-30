@@ -34,7 +34,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Riwayat Pengiriman"
+                android:text="Riwayat Garapan"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -43,7 +43,7 @@
                 android:id="@+id/tv_history_total_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Total: 0 kontak dikirimi"
+                android:text="Total garapan: 0"
                 android:textColor="#00E5FF"
                 android:textSize="12sp"
                 android:layout_marginTop="2dp" />
@@ -53,7 +53,7 @@
             android:id="@+id/btn_clear_history"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="Hapus Semua"
+            android:text="Hapus semua"
             android:textSize="11sp"
             android:textColor="#FF5252"
             android:background="@drawable/btn_secondary_dark"
@@ -98,7 +98,7 @@
             android:layout_width="0dp"
             android:layout_height="34dp"
             android:layout_weight="1"
-            android:text="♀ Perempuan"
+            android:text="♀ Cewek"
             android:textSize="11sp"
             android:textColor="#FF4081"
             android:background="@drawable/btn_secondary_dark"
@@ -109,7 +109,7 @@
             android:layout_width="0dp"
             android:layout_height="34dp"
             android:layout_weight="1"
-            android:text="♂ Laki-laki"
+            android:text="♂ Cowok"
             android:textSize="11sp"
             android:textColor="#448AFF"
             android:background="@drawable/btn_secondary_dark" />
@@ -120,7 +120,7 @@
         android:id="@+id/tv_empty_history"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Belum ada kontak yang disapa.\nJalankan bot pada menu Pengguna di Sekitar untuk mulai merekam riwayat."
+        android:text="Belum ada yang digarap.\nGas bot-nya dulu di Pengguna di Sekitar 🔥"
         android:textColor="#7A869A"
         android:textSize="13sp"
         android:gravity="center"

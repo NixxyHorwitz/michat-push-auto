@@ -36,10 +36,10 @@ object LicenseManager {
     private const val REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L // cek ulang terjadwal tiap 6 jam
     private const val MIN_FORCED_INTERVAL_MS = 20_000L // jeda minimum antar cek paksa (hindari spam server)
 
+    /** Semua key sekarang membuka semua fitur (paket hanya beda durasi) */
     data class Features(
         val customMessage: Boolean,
-        val genderIcon: Boolean,
-        val maxTarget: Int
+        val genderIcon: Boolean
     )
 
     data class License(
@@ -134,7 +134,7 @@ object LicenseManager {
 
     /** Fitur yang boleh dipakai; tanpa lisensi valid semuanya tertutup */
     fun features(ctx: Context): Features =
-        if (isValid(ctx)) current(ctx)!!.features else Features(false, false, 0)
+        if (isValid(ctx)) Features(customMessage = true, genderIcon = true) else Features(false, false)
 
     fun remainingText(ctx: Context): String {
         val lic = current(ctx) ?: return "-"
@@ -287,9 +287,8 @@ object LicenseManager {
                 planId = json.getString("p"),
                 planName = json.optString("pn", json.getString("p")),
                 features = Features(
-                    customMessage = f.optBoolean("custom_message", false),
-                    genderIcon = f.optBoolean("gender_icon", false),
-                    maxTarget = f.optInt("max_target", 20)
+                    customMessage = f.optBoolean("custom_message", true),
+                    genderIcon = f.optBoolean("gender_icon", true)
                 ),
                 expiresAt = if (json.isNull("exp")) null else json.getLong("exp"),
                 issuedAt = json.getLong("iat"),

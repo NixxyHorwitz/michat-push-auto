@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createKeysAction } from "@/lib/actions";
-import type { Plan } from "@/lib/db";
 
 const DURATIONS = [
   { v: "1", l: "1 hari" },
@@ -15,10 +14,9 @@ const DURATIONS = [
   { v: "custom", l: "Lainnya" },
 ];
 
-export default function CreateKeysForm({ plans }: { plans: Plan[] }) {
+export default function CreateKeysForm() {
   const [state, action, pending] = useActionState(createKeysAction, undefined);
   const [duration, setDuration] = useState("30");
-  const [plan, setPlan] = useState(plans[0]?.id ?? "");
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -42,22 +40,10 @@ export default function CreateKeysForm({ plans }: { plans: Plan[] }) {
     <details className="card create" open>
       <summary>
         <span>➕ Buat key</span>
-        <span className="muted">untuk pembeli</span>
+        <span className="muted">semua fitur kebuka</span>
       </summary>
 
       <form action={action} className="create-form">
-        <fieldset>
-          <legend>Paket</legend>
-          <div className="seg">
-            {plans.map((p) => (
-              <label key={p.id} className={plan === p.id ? "on" : ""}>
-                <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} />
-                {p.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         <fieldset>
           <legend>Durasi</legend>
           <div className="seg multi">

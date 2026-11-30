@@ -19,7 +19,6 @@ export const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
 export type Features = {
   custom_message?: boolean;
   gender_icon?: boolean;
-  max_target?: number;
 };
 
 export type Plan = { id: string; name: string; features: Features };

@@ -1,6 +1,15 @@
 import { createPrivateKey, randomInt, sign } from "node:crypto";
 import { sql, type Features } from "./db";
 
+/** Semua key membuka semua fitur; paket hanya dibedakan durasi */
+export const FULL_FEATURES: Features = { custom_message: true, gender_icon: true };
+
+export function durationLabel(days: number | null | undefined): string {
+  if (!days) return "Permanen";
+  if (days % 365 === 0) return `${days / 365} Tahun`;
+  return `${days} Hari`;
+}
+
 /** Berapa lama token boleh dipakai offline sebelum app wajib cek ulang ke server */
 export const OFFLINE_GRACE_MS = 24 * 60 * 60 * 1000;
 
@@ -73,9 +82,7 @@ export async function validateLicense(opts: {
   if (!key || !deviceId) return fail("bad_request", "Key dan Device ID wajib diisi");
 
   const rows = (await sql`
-    SELECT k.*, p.name AS plan_name, p.features
-    FROM license_keys k JOIN plans p ON p.id = k.plan_id
-    WHERE k.key = ${key}`) as any[];
+    SELECT k.* FROM license_keys k WHERE k.key = ${key}`) as any[];
   const lic = rows[0];
   if (!lic) return fail("invalid", "Key tidak ditemukan");
   if (lic.status === "revoked") return fail("revoked", "Key sudah dinonaktifkan");
@@ -113,12 +120,12 @@ export async function validateLicense(opts: {
     v: 1,
     k: key,
     d: deviceId,
-    p: lic.plan_id,
-    pn: lic.plan_name,
-    f: lic.features ?? {},
+    p: "full",
+    pn: durationLabel(lic.duration_days),
+    f: FULL_FEATURES,
     exp,
     iat,
     chk: Math.min(iat + OFFLINE_GRACE_MS, exp ?? Number.MAX_SAFE_INTEGER),
   });
-  return { ok: true, token, plan: lic.plan_name, expiresAt: exp, features: lic.features ?? {}, serverTime: iat };
+  return { ok: true, token, plan: durationLabel(lic.duration_days), expiresAt: exp, features: FULL_FEATURES, serverTime: iat };
 }

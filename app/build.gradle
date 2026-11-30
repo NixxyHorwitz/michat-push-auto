@@ -3,6 +3,13 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Data keystore release dibaca dari signing/keystore.properties (tidak ikut git)
+def keystorePropsFile = rootProject.file("signing/keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'com.michat.automator'
     compileSdk 34
@@ -11,8 +18,8 @@ android {
         applicationId "com.michat.automator"
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName "1.2"
+        versionCode 4
+        versionName "1.1"
 
         // Public key untuk memverifikasi token lisensi (pasangannya ada di server, JANGAN taruh private key di sini)
         buildConfigField "String", "LICENSE_PUBLIC_KEY", "\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKQkOXcRgirgnFaxvOdLjGMKTWddRbOjOl0pRS4aDVu94cTnwk5ZQJnZd1J7oz6TmsJZwgZ5mYUGInxiGaS77dw==\""
@@ -20,6 +27,17 @@ android {
 
     buildFeatures {
         buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
     }
 
     buildTypes {
@@ -30,7 +48,12 @@ android {
         release {
             // Server lisensi produksi (Vercel)
             buildConfigField "String", "LICENSE_SERVER_URL", "\"https://michatadminpanel.vercel.app\""
-            minifyEnabled false
+            // Obfuscation + buang kode/resource tak terpakai (kode lebih sulit dibongkar)
+            minifyEnabled true
+            shrinkResources true
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

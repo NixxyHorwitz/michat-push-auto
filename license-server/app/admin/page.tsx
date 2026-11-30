@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { keyAction, logoutAction, savePlanAction } from "@/lib/actions";
-import { sql, type LicenseRow, type Plan } from "@/lib/db";
+import { keyAction, logoutAction } from "@/lib/actions";
+import { sql, type LicenseRow } from "@/lib/db";
+import { durationLabel } from "@/lib/license";
 import ConfirmButton from "./ConfirmButton";
 import CopyButton from "./CopyButton";
 import CreateKeysForm from "./CreateKeysForm";
@@ -53,13 +54,12 @@ export default async function AdminPage({
   await requireAdmin();
   const { q = "", s = "all" } = await searchParams;
 
-  const plans = (await sql`SELECT id, name, features FROM plans ORDER BY created_at`) as Plan[];
   const like = `%${q.trim()}%`;
   const keys = (await sql`
-    SELECT k.*, p.name AS plan_name, p.features,
+    SELECT k.*,
            (SELECT count(*)::int FROM activations a WHERE a.key = k.key) AS device_count,
            (SELECT max(last_seen) FROM activations a WHERE a.key = k.key) AS last_seen
-    FROM license_keys k JOIN plans p ON p.id = k.plan_id
+    FROM license_keys k
     WHERE (${q.trim()} = '' OR k.key ILIKE ${like} OR k.note ILIKE ${like})
     ORDER BY k.created_at DESC
     LIMIT 500`) as LicenseRow[];
@@ -115,7 +115,7 @@ export default async function AdminPage({
         </nav>
 
         <div className="layout-2">
-        <CreateKeysForm plans={plans} />
+        <CreateKeysForm />
 
         <section aria-labelledby="keys-title">
           <div className="section-head">
@@ -142,7 +142,7 @@ export default async function AdminPage({
 
                   <div className="key-meta">
                     <span className={`pill ${st}`}>{STATUS_LABEL[st]}</span>
-                    <span className="pill plan">{k.plan_name}</span>
+                    <span className="pill plan">{durationLabel(k.duration_days)}</span>
                     <span className="meta-item" title="Sisa masa aktif">⏳ {remaining(k)}</span>
                     <span className="meta-item" title="HP terpakai">📱 {k.device_count}/{k.max_devices}</span>
                   </div>
@@ -212,41 +212,6 @@ export default async function AdminPage({
           )}
         </section>
         </div>
-
-        <details className="card plans">
-          <summary>
-            <span>📦 Paket &amp; fitur</span>
-            <span className="muted">{plans.length} paket</span>
-          </summary>
-          <p className="muted">Perubahan berlaku untuk semua key di paket itu saat app cek ulang ke server.</p>
-          {[...plans, { id: "", name: "", features: { max_target: 20 } } as Plan].map((p) => (
-            <form key={p.id || "new"} action={savePlanAction} className={`plan-row ${p.id ? "" : "new"}`}>
-              <div className="plan-fields">
-                <label>
-                  ID
-                  <input name="id" defaultValue={p.id} readOnly={!!p.id} placeholder="vip" required />
-                </label>
-                <label>
-                  Nama
-                  <input name="name" defaultValue={p.name} placeholder="VIP" required />
-                </label>
-                <label>
-                  Maks. sapaan
-                  <input name="max_target" type="number" inputMode="numeric" min={1} max={1000} defaultValue={p.features.max_target ?? 20} />
-                </label>
-              </div>
-              <div className="plan-toggles">
-                <label className="check">
-                  <input type="checkbox" name="custom_message" defaultChecked={!!p.features.custom_message} /> Pesan custom
-                </label>
-                <label className="check">
-                  <input type="checkbox" name="gender_icon" defaultChecked={!!p.features.gender_icon} /> Ikon gender
-                </label>
-                <button className={p.id ? "" : "primary"}>{p.id ? "Simpan" : "+ Tambah"}</button>
-              </div>
-            </form>
-          ))}
-        </details>
 
         <p className="credit">Made by Nixxy</p>
       </main>

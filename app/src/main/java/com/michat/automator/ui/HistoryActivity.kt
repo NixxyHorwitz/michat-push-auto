@@ -66,12 +66,12 @@ class HistoryActivity : AppCompatActivity() {
             }
 
             AlertDialog.Builder(this)
-                .setTitle("Hapus Riwayat")
-                .setMessage("Yakin ingin menghapus seluruh daftar riwayat pengiriman?")
+                .setTitle("Hapus semua riwayat?")
+                .setMessage("Kalau dihapus, orang yang udah pernah digarap BISA kegarap lagi (bot ga inget mereka). Yakin?")
                 .setPositiveButton("Hapus") { _, _ ->
                     HistoryManager.clearRecords(this)
                     loadData()
-                    Toast.makeText(this, "Riwayat berhasil dibersihkan", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Riwayat dibersihin", Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton("Batal", null)
                 .show()
@@ -109,7 +109,7 @@ class HistoryActivity : AppCompatActivity() {
 
     private fun loadData() {
         allRecords = HistoryManager.getRecords(this)
-        tvTotalBadge.text = "Total: ${allRecords.size} kontak dikirimi"
+        tvTotalBadge.text = "Total garapan: ${allRecords.size}"
         filterData()
     }
 
