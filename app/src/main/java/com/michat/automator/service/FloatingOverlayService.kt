@@ -53,6 +53,19 @@ class FloatingOverlayService : Service() {
             }
         }
 
+        /**
+         * Sembunyikan widget HANYA kalau menutupi area [target] (mis. ikon gender).
+         * Return true kalau widget disembunyikan (pemanggil perlu menunggu frame berikutnya).
+         * Sebelumnya widget selalu disembunyikan → berkedip di tiap profil.
+         */
+        fun hideIfCovering(target: Rect): Boolean {
+            val bounds = widgetBoundsOnScreen() ?: return false
+            val area = Rect(target).apply { inset(-24, -24) }
+            if (!Rect.intersects(bounds, area)) return false
+            setHiddenForCapture(true)
+            return true
+        }
+
         /** Posisi widget di layar (untuk menghindari gesture bot menabrak widget) */
         fun widgetBoundsOnScreen(): Rect? = instance?.getWidgetBounds()
 
@@ -333,7 +346,7 @@ class FloatingOverlayService : Service() {
             tvStatusBadge.text = "LAGI NGEGARAP"
             tvStatusBadge.setTextColor(Color.parseColor("#00E5A0"))
         } else {
-            btnToggleStart.text = "▶  GAS GARAP"
+            btnToggleStart.text = if (MiChatAutomationService.botMode == MiChatAutomationService.BotMode.AUTO_REPLY) "▶  GAS BALES" else "▶  GAS GARAP"
             btnToggleStart.setBackgroundResource(R.drawable.btn_gradient_start)
             btnToggleStart.setTextColor(Color.parseColor("#04140E"))
             btnBubbleToggle.text = "▶"
@@ -349,7 +362,7 @@ class FloatingOverlayService : Service() {
     private fun updateLiveStatus(status: String, count: Int) {
         tvStatusTicker.text = status
         val max = MiChatAutomationService.maxTargetCount
-        tvCounter.text = if (max > 0) "$count / $max" else "$count garapan"
+        tvCounter.text = if (max > 0) "$count / $max" else "$count ${unitLabel()}"
         tvBubbleCounter.text = if (max > 0) "$count/$max" else "$count"
         applyProgress(count, max)
 
@@ -488,6 +501,8 @@ class FloatingOverlayService : Service() {
                             unlock()
                             svc.startBot()
                             syncRunningState(MiChatAutomationService.isRunning)
+                            // Mengecil jadi bubble biar ga nutupin layar MiChat selama bot kerja
+                            if (MiChatAutomationService.isRunning && isExpanded) switchToBubble()
                         }
                     }
                 }
@@ -530,7 +545,7 @@ class FloatingOverlayService : Service() {
         updateHistoryDisplay()
         val max = MiChatAutomationService.maxTargetCount
         val count = MiChatAutomationService.sentCount
-        tvCounter.text = if (max > 0) "$count / $max" else "$count garapan"
+        tvCounter.text = if (max > 0) "$count / $max" else "$count ${unitLabel()}"
         tvBubbleCounter.text = if (max > 0) "$count/$max" else "$count"
         applyProgress(count, max)
         syncRunningState(MiChatAutomationService.isRunning)
@@ -542,7 +557,19 @@ class FloatingOverlayService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun unitLabel() =
+        if (MiChatAutomationService.botMode == MiChatAutomationService.BotMode.AUTO_REPLY) "kebales" else "garapan"
+
     private fun updateFilterTags() {
+        if (MiChatAutomationService.botMode == MiChatAutomationService.BotMode.AUTO_REPLY) {
+            tvTagGender.text = "💬 Auto Reply"
+            tvTagGender.setTextColor(Color.parseColor("#00E5A0"))
+            val rules = com.michat.automator.data.AutoReplyStore.rules(this).count { it.enabled }
+            tvTagMode.text = "📝 $rules aturan"
+            tvTagMode.setTextColor(Color.parseColor("#B3A2FF"))
+            tvTagDelay.text = "⏱ ${MiChatAutomationService.minDelaySec}-${MiChatAutomationService.maxDelaySec}s"
+            return
+        }
         val target = MiChatAutomationService.targetGender
         when (target) {
             MiChatAutomationService.TargetGender.FEMALE -> {

@@ -35,10 +35,12 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.michat.automator.R
+import com.michat.automator.data.AutoReplyStore
 import com.michat.automator.data.HistoryManager
 import com.michat.automator.license.LicenseManager
 import com.michat.automator.service.FloatingOverlayService
 import com.michat.automator.service.MiChatAutomationService
+import com.michat.automator.service.MiChatAutomationService.BotMode
 import com.michat.automator.service.MiChatAutomationService.TargetGender
 import com.michat.automator.util.AccessibilityHelper
 import java.text.SimpleDateFormat
@@ -103,6 +105,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvAutoRepair: TextView
 
     private var shownTotal = 0
+    private lateinit var toggleBotMode: MaterialButtonToggleGroup
+    private lateinit var groupPush: View
+    private lateinit var groupReply: View
+    private lateinit var tileMessage: View
+    private lateinit var tvTileRules: TextView
+    private lateinit var tvModeInfo: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_MiChatAutomator_Main)
@@ -120,6 +128,7 @@ class MainActivity : AppCompatActivity() {
         applyResponsiveWidth()
         restoreSettings()
         setupInteractions()
+        applyModeUi()
         refreshLabels()
         refreshLicenseChip()
         playEntranceAnimation()
@@ -142,7 +151,7 @@ class MainActivity : AppCompatActivity() {
         AccessibilityHelper.ensureRunning(this) { contentMain.post { refreshPermissionState() } }
         refreshPermissionState()
         contentMain.postDelayed({ if (!isFinishing) refreshPermissionState() }, 1500)
-        animateTotal(HistoryManager.getCount(this))
+        applyModeUi()
     }
 
     override fun onPause() {
@@ -170,6 +179,12 @@ class MainActivity : AppCompatActivity() {
         tvTileMessage = findViewById(R.id.tv_tile_message)
         tvTileSpeed = findViewById(R.id.tv_tile_speed)
         btnLaunch = findViewById(R.id.btn_launch_overlay)
+        toggleBotMode = findViewById(R.id.toggle_bot_mode)
+        groupPush = findViewById(R.id.group_push)
+        groupReply = findViewById(R.id.group_reply)
+        tileMessage = findViewById(R.id.tile_message)
+        tvTileRules = findViewById(R.id.tv_tile_rules)
+        tvModeInfo = findViewById(R.id.tv_mode_info)
 
         findViewById<TextView>(R.id.tv_greeting).text = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
             in 4..10 -> "Pagi! Siap ngegarap? ☀️"
@@ -257,6 +272,10 @@ class MainActivity : AppCompatActivity() {
     // ================================================================ pengaturan
 
     private fun restoreSettings() {
+        toggleBotMode.check(
+            if (prefs.getString("bot_mode", BotMode.PUSH.name) == BotMode.AUTO_REPLY.name) R.id.btn_mode_reply
+            else R.id.btn_mode_push
+        )
         when (prefs.getString("target", TargetGender.FEMALE.name)) {
             TargetGender.MALE.name -> toggleGender.check(R.id.btn_gender_male)
             TargetGender.ALL.name -> toggleGender.check(R.id.btn_gender_all)
@@ -282,6 +301,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveSettings() {
         val values = sliderDelay.values
         prefs.edit()
+            .putString("bot_mode", selectedMode().name)
             .putString("target", selectedTarget().name)
             .putBoolean("icon", modeIcon.isChecked)
             .putBoolean("name", modeName.isChecked)
@@ -297,6 +317,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupInteractions() {
+        toggleBotMode.addOnButtonCheckedListener { group, _, isChecked ->
+            if (isChecked) {
+                group.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                saveSettings()
+                applyModeUi(animate = true)
+                refreshLabels()
+            }
+        }
+        findViewById<View>(R.id.tile_rules).setOnClickListener {
+            startActivity(Intent(this, AutoReplyActivity::class.java))
+        }
         toggleGender.addOnButtonCheckedListener { group, _, isChecked ->
             if (isChecked) {
                 group.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -351,7 +382,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tile_speed).setOnClickListener { sheetSpeed.show() }
         bannerPerm.setOnClickListener { refreshPermissionState(); sheetPerm.show() }
         findViewById<View>(R.id.card_hero).setOnClickListener {
-            startActivity(Intent(this, HistoryActivity::class.java))
+            val target = if (selectedMode() == BotMode.AUTO_REPLY) AutoReplyActivity::class.java else HistoryActivity::class.java
+            startActivity(Intent(this, target))
         }
         findViewById<View>(R.id.btn_help).setOnClickListener { showGuide() }
         chipLicense.setOnClickListener { showLicenseDialog() }
@@ -365,6 +397,25 @@ class MainActivity : AppCompatActivity() {
         }
         btnLaunch.setOnClickListener { launchBot() }
         updateMessagePreview()
+    }
+
+    private fun selectedMode(): BotMode =
+        if (toggleBotMode.checkedButtonId == R.id.btn_mode_reply) BotMode.AUTO_REPLY else BotMode.PUSH
+
+    /** Tampilkan kontrol sesuai mode: Push (incaran + mode) atau Auto Reply (aturan balasan) */
+    private fun applyModeUi(animate: Boolean = false) {
+        if (animate) android.transition.TransitionManager.beginDelayedTransition(
+            contentMain, android.transition.AutoTransition().setDuration(200))
+        val reply = selectedMode() == BotMode.AUTO_REPLY
+        groupPush.visibility = if (reply) View.GONE else View.VISIBLE
+        groupReply.visibility = if (reply) View.VISIBLE else View.GONE
+        tileMessage.visibility = if (reply) View.GONE else View.VISIBLE
+        tvModeInfo.text = if (reply) "💡  Atur kata kunci di \"Atur kata kunci & balasan\" — bisa dicoba dulu di sana"
+            else "🛡️  Yang udah pernah digarap otomatis di-skip"
+        btnLaunch.text = if (reply) "💬  Gas Auto Reply!" else "🔥  Gas Garap!"
+        val rules = AutoReplyStore.rules(this).count { it.enabled }
+        tvTileRules.text = "$rules aturan aktif · ${AutoReplyStore.logCount(this)} kebales ›"
+        animateTotal(if (reply) AutoReplyStore.logCount(this) else HistoryManager.getCount(this))
     }
 
     private fun selectedTarget(): TargetGender = when (toggleGender.checkedButtonId) {
@@ -390,8 +441,13 @@ class MainActivity : AppCompatActivity() {
             TargetGender.MALE -> "♂ Cowok" to R.color.nx_blue
             TargetGender.ALL -> "⚥ Semua" to R.color.nx_accent
         }
-        tvSummary.text = "$label · $delay · ${if (swLimit.isChecked) limit.toString() else "∞"}"
-        tvSummary.setTextColor(ContextCompat.getColor(this, color))
+        if (selectedMode() == BotMode.AUTO_REPLY) {
+            tvSummary.text = "💬 Auto Reply · $delay"
+            tvSummary.setTextColor(ContextCompat.getColor(this, R.color.nx_primary))
+        } else {
+            tvSummary.text = "$label · $delay · ${if (swLimit.isChecked) limit.toString() else "∞"}"
+            tvSummary.setTextColor(ContextCompat.getColor(this, color))
+        }
     }
 
     private fun updateMessagePreview() {
@@ -560,7 +616,7 @@ class MainActivity : AppCompatActivity() {
             sheetPerm.show()
             return
         }
-        if (!swDefaultGreeting.isChecked && etMessageTemplate.text.isNullOrBlank()) {
+        if (selectedMode() == BotMode.PUSH && !swDefaultGreeting.isChecked && etMessageTemplate.text.isNullOrBlank()) {
             sheetMessage.show()
             etMessageTemplate.error = "Pesannya jangan kosong"
             return
@@ -568,6 +624,7 @@ class MainActivity : AppCompatActivity() {
 
         saveSettings()
         val values = sliderDelay.values
+        MiChatAutomationService.botMode = selectedMode()
         MiChatAutomationService.targetGender = selectedTarget()
         MiChatAutomationService.enableAnalyzeByIcon = modeIcon.isChecked
         MiChatAutomationService.enableAnalyzeByName = modeName.isChecked
@@ -582,7 +639,10 @@ class MainActivity : AppCompatActivity() {
         MiChatAutomationService.maxTargetCount = if (swLimit.isChecked) sliderTarget.value.toInt() else 0
 
         startService(Intent(this, FloatingOverlayService::class.java))
-        Toast.makeText(this, "Widget nongol — pencet ▶ GAS GARAP di MiChat", Toast.LENGTH_LONG).show()
+        Toast.makeText(this,
+            if (selectedMode() == BotMode.AUTO_REPLY) "Widget nongol — pencet ▶ di widget, bot bakal bales chat baru"
+            else "Widget nongol — pencet ▶ GAS GARAP di MiChat",
+            Toast.LENGTH_LONG).show()
         packageManager.getLaunchIntentForPackage("com.michatapp.im")?.let { startActivity(it) }
             ?: Toast.makeText(this, "MiChat belum ke-install", Toast.LENGTH_LONG).show()
     }
@@ -606,7 +666,9 @@ class MainActivity : AppCompatActivity() {
     private fun animateTotal(target: Int) {
         val from = shownTotal
         shownTotal = target
-        tvHistoryHint.text = if (target == 0) "Total garapan · belum ada" else "Total garapan · liat riwayat ›"
+        tvHistoryHint.text = if (::toggleBotMode.isInitialized && selectedMode() == BotMode.AUTO_REPLY)
+            "Total kebales · liat aturan ›"
+        else if (target == 0) "Total garapan · belum ada" else "Total garapan · liat riwayat ›"
         if (from == target) { tvTotal.text = target.toString(); return }
         ValueAnimator.ofInt(from, target).apply {
             duration = 800

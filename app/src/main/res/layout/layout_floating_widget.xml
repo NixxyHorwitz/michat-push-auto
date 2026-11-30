@@ -7,12 +7,12 @@
     <!-- ================= MODE PENUH ================= -->
     <LinearLayout
         android:id="@+id/layout_floating_expanded"
-        android:layout_width="264dp"
+        android:layout_width="232dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_floating_card"
         android:elevation="10dp"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="10dp">
 
         <!-- Header (pegang buat geser) -->
         <LinearLayout
@@ -24,7 +24,7 @@
             <LinearLayout
                 android:id="@+id/layout_drag_header"
                 android:layout_width="0dp"
-                android:layout_height="32dp"
+                android:layout_height="28dp"
                 android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -42,15 +42,15 @@
                     android:layout_marginStart="6dp"
                     android:text="⚡ Push Auto"
                     android:textColor="#F3F5F9"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <Button
                 android:id="@+id/btn_minimize_widget"
                 style="?android:attr/borderlessButtonStyle"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="@drawable/btn_widget_round"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
@@ -62,8 +62,8 @@
             <Button
                 android:id="@+id/btn_close_widget"
                 style="?android:attr/borderlessButtonStyle"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/btn_widget_round"
                 android:minWidth="0dp"
@@ -78,13 +78,13 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_widget_panel"
             android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="10dp">
+            android:paddingStart="10dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="8dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -118,7 +118,7 @@
                     android:layout_height="wrap_content"
                     android:text="0 garapan"
                     android:textColor="#00E5A0"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -135,9 +135,9 @@
                 android:id="@+id/tv_widget_status_ticker"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:text="Siap gas 🔥"
                 android:textColor="#A0A8B8"
                 android:textSize="12sp" />
@@ -147,7 +147,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <TextView
@@ -176,14 +176,14 @@
             android:id="@+id/btn_toggle_start"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="42dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/btn_gradient_start"
             android:letterSpacing="0.02"
             android:text="▶  GAS GARAP"
             android:textAllCaps="false"
             android:textColor="#04140E"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -196,7 +196,7 @@
                 android:id="@+id/btn_widget_history"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="32dp"
                 android:layout_weight="1"
                 android:background="@drawable/btn_secondary_dark"
                 android:minHeight="0dp"
@@ -209,7 +209,7 @@
                 android:id="@+id/btn_widget_reset"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/btn_secondary_dark"
                 android:minWidth="0dp"

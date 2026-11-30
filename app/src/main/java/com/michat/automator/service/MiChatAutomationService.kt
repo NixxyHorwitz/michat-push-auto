@@ -13,12 +13,19 @@ import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.michat.automator.data.AutoReplyStore
 import com.michat.automator.data.HistoryManager
 import com.michat.automator.license.LicenseManager
 import com.michat.automator.util.GenderAnalyzer
 import java.util.Random
 
 class MiChatAutomationService : AccessibilityService() {
+
+    /** Mode bot: Push (sapa Pengguna di Sekitar) atau Auto Reply (bales chat yang belum dibaca) */
+    enum class BotMode(val label: String) {
+        PUSH("Push"),
+        AUTO_REPLY("Auto Reply")
+    }
 
     enum class TargetGender(val label: String) {
         FEMALE("Cewek"),
@@ -63,6 +70,7 @@ class MiChatAutomationService : AccessibilityService() {
         var maxTargetCount: Int = 0 // 0 = tanpa batas
 
         var sentCount: Int = 0
+        var botMode: BotMode = BotMode.PUSH
         var statusListener: ((String, Int) -> Unit)? = null
     }
 
@@ -108,6 +116,15 @@ class MiChatAutomationService : AccessibilityService() {
         val r = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
                 val root = rootInActiveWindow ?: return
+                if (i?.action == "com.michat.automator.DEBUG_CHAT") {
+                    // Simulasi auto reply di chat yang sedang terbuka: TIDAK mengetik / mengirim
+                    val input = findEditable(root)
+                    val last = input?.let { lastMessage(root, it) }
+                    val send = findSendButton(root)
+                    val reply = last?.let { AutoReplyStore.replyFor(applicationContext, it.first) }
+                    Log.d(TAG, "DEBUG_CHAT: input=${input != null} last=$last sendBtn=${send?.viewIdResourceName} reply=$reply")
+                    return
+                }
                 val icon = findNodeById(root, "com.michatapp.im:id/img_gender")
                 val name = findNodeById(root, "com.michatapp.im:id/nameMain")?.text?.toString() ?: "?"
                 if (icon == null) { Log.d(TAG, "DEBUG_ICON: ikon gender tidak ditemukan"); return }
@@ -136,7 +153,7 @@ class MiChatAutomationService : AccessibilityService() {
             }
         }
         androidx.core.content.ContextCompat.registerReceiver(this, r,
-            android.content.IntentFilter("com.michat.automator.DEBUG_ICON"),
+            android.content.IntentFilter("com.michat.automator.DEBUG_ICON").apply { addAction("com.michat.automator.DEBUG_CHAT") },
             androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
         debugIconReceiver = r
     }
@@ -196,8 +213,10 @@ class MiChatAutomationService : AccessibilityService() {
         lastListSignature = null
         noScrollProgressCount = 0
         unknownScreenSince = 0L
+        replyStage = ReplyStage.IDLE
+        repliedMessages.clear()
 
-        updateStatus("Gas! Incaran: ${targetGender.label} 🔥")
+        updateStatus(if (botMode == BotMode.AUTO_REPLY) "Gas! Mode Auto Reply 💬" else "Gas! Incaran: ${targetGender.label} 🔥")
         handler.removeCallbacks(botLoopRunnable)
         handler.post(botLoopRunnable)
     }
@@ -234,6 +253,11 @@ class MiChatAutomationService : AccessibilityService() {
 
         val now = System.currentTimeMillis()
         if (now - lastActionTime < 250) return
+
+        if (botMode == BotMode.AUTO_REPLY) {
+            evaluateAutoReply(root, now)
+            return
+        }
 
         if (isKnownScreen(root)) unknownScreenSince = 0L
 
@@ -459,9 +483,10 @@ class MiChatAutomationService : AccessibilityService() {
         profileShotAttempts++
         isWaitingCooldown = true
         updateStatus("🔍 Ngecek ikon gender…")
-        // Widget disembunyikan dulu biar ga nutupin ikon di screenshot
-        FloatingOverlayService.setHiddenForCapture(true)
-        handler.postDelayed({ doCaptureIconGender(iconRect, forKey) }, 160)
+        // Widget cuma disembunyikan kalau nutupin ikon (biar ga kedip-kedip)
+        val hidden = FloatingOverlayService.hideIfCovering(iconRect)
+        if (hidden) handler.postDelayed({ doCaptureIconGender(iconRect, forKey) }, 160)
+        else doCaptureIconGender(iconRect, forKey)
     }
 
     private fun doCaptureIconGender(iconRect: Rect, forKey: String) {
@@ -762,6 +787,247 @@ class MiChatAutomationService : AccessibilityService() {
             .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
             .build()
         dispatchGesture(gesture, null, null)
+    }
+
+    // =====================================================================================
+    // AUTO REPLY
+    // =====================================================================================
+
+    private enum class ReplyStage { IDLE, OPENED, SENT }
+    private var replyStage = ReplyStage.IDLE
+    private var replyChatName = ""
+    private var replyOpenedAt = 0L
+    private var lastIdleStatusAt = 0L
+    /** Pesan terakhir yang sudah dibales per chat, supaya tidak dibales dobel */
+    private val repliedMessages = mutableMapOf<String, String>()
+
+    private fun evaluateAutoReply(root: AccessibilityNodeInfo, now: Long) {
+        if (root.packageName?.toString() != MICHAT_PACKAGE) return
+
+        // A. Daftar chat (tab Chat): buka chat paling atas yang ada badge merah
+        val chatList = findNodeById(root, "com.michatapp.im:id/recycler_view")
+        val hasChatRows = findNodeById(root, "com.michatapp.im:id/message_area") != null
+        if (chatList != null && hasChatRows) {
+            replyStage = ReplyStage.IDLE
+            val badges = root.findAccessibilityNodeInfosByViewId("com.michatapp.im:id/notification_red_dot")
+                ?.filter { it.isVisibleToUser && !it.text.isNullOrBlank() }
+                ?.sortedBy { n -> Rect().also { b -> n.getBoundsInScreen(b) }.top }
+                .orEmpty()
+            val target = badges.firstOrNull()
+            if (target == null) {
+                if (now - lastIdleStatusAt > 5000) {
+                    lastIdleStatusAt = now
+                    updateStatus("👀 Nungguin chat baru…")
+                    // Chat baru muncul di atas, jadi pastikan list di posisi paling atas
+                    chatList.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                }
+                lastActionTime = now
+                return
+            }
+            val row = clickableAncestor(target)
+            replyChatName = row?.let { findChildById(it, "com.michatapp.im:id/title")?.text?.toString()?.trim() } ?: "Chat"
+            lastActionTime = now
+            replyOpenedAt = now
+            replyStage = ReplyStage.OPENED
+            updateStatus("📩 Buka chat: $replyChatName")
+            clickNode(row ?: target)
+            return
+        }
+
+        // B. Layar percakapan: ada kolom ketik pesan
+        val input = findEditable(root)
+        if (input != null) {
+            if (replyStage == ReplyStage.SENT) {
+                lastActionTime = now
+                replyStage = ReplyStage.IDLE
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                startCooldownCountdown(getRandomDelay())
+            } else {
+                handleChatScreen(root, input, now)
+            }
+            return
+        }
+
+        // C. Halaman utama tapi bukan tab Chat: pindah ke tab Chat
+        findChatTab(root)?.let { tab ->
+            lastActionTime = now
+            updateStatus("Buka tab Chat…")
+            clickNode(tab)
+            return
+        }
+
+        // D. Layar lain (profil, Pengguna di Sekitar, dll): balik
+        if (now - lastActionTime > 1500) {
+            lastActionTime = now
+            performGlobalAction(GLOBAL_ACTION_BACK)
+        }
+    }
+
+    private fun handleChatScreen(root: AccessibilityNodeInfo, input: AccessibilityNodeInfo, now: Long) {
+        // Beri waktu isi chat ke-render dulu
+        if (replyStage == ReplyStage.OPENED && now - replyOpenedAt < 900) return
+
+        val chatName = replyChatName.ifEmpty { "Chat" }
+        val last = lastMessage(root, input)
+        lastActionTime = now
+        if (last == null) {
+            updateStatus("Ga nemu pesan di chat $chatName, balik")
+            replyStage = ReplyStage.SENT
+            return
+        }
+        val (text, incoming) = last
+        if (!incoming) {
+            updateStatus("Pesan terakhir dari kita, skip $chatName")
+            replyStage = ReplyStage.SENT
+            return
+        }
+        if (repliedMessages[chatName] == text) {
+            updateStatus("Udah dibales: $chatName, skip")
+            replyStage = ReplyStage.SENT
+            return
+        }
+        val reply = AutoReplyStore.replyFor(applicationContext, text)
+        if (reply == null) {
+            updateStatus("Ga ada aturan buat \"${text.take(20)}\", skip")
+            repliedMessages[chatName] = text
+            replyStage = ReplyStage.SENT
+            return
+        }
+
+        updateStatus("✍️ Ngetik bales ke $chatName…")
+        input.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, reply)
+        }
+        input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        isWaitingCooldown = true
+        handler.postDelayed({
+            isWaitingCooldown = false
+            if (!isRunning) return@postDelayed
+            val r = rootInActiveWindow ?: return@postDelayed
+            val send = findSendButton(r)
+            if (send == null) {
+                updateStatus("⚠️ Tombol kirim ga ketemu di chat $chatName")
+                replyStage = ReplyStage.SENT
+                return@postDelayed
+            }
+            clickNode(send)
+            sentCount++
+            repliedMessages[chatName] = text
+            AutoReplyStore.addLog(applicationContext, chatName, text, reply)
+            updateStatus("💬 Kebales: $chatName (#$sentCount)")
+            replyStage = ReplyStage.SENT
+            lastActionTime = System.currentTimeMillis()
+        }, 450)
+    }
+
+    /** Kolom ketik pesan di layar chat MiChat */
+    private fun findEditable(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        findNodeById(root, "com.michatapp.im:id/edit_message_area")?.takeIf { it.isVisibleToUser }?.let { return it }
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val n = queue.removeFirst()
+            if (n.isEditable && n.isVisibleToUser && n.className?.toString()?.contains("EditText") == true) return n
+            for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+        }
+        return null
+    }
+
+    private val timeLike = Regex("^\\d{1,2}[:.]\\d{2}(\\s?[AaPp][Mm])?$")
+    private val systemNotice = listOf("mohon untuk tidak", "berhati-hatilah", "saya lewat", "sebagai teman")
+
+    /**
+     * Pesan paling bawah di area chat (di atas kolom ketik).
+     * Return (teks, masuk?). "Masuk" = bubble di sisi kiri layar.
+     */
+    private fun lastMessage(root: AccessibilityNodeInfo, input: AccessibilityNodeInfo): Pair<String, Boolean>? {
+        // Cara utama: node pesan asli MiChat
+        val msgNodes = root.findAccessibilityNodeInfosByViewId("com.michatapp.im:id/message")
+            ?.filter { it.isVisibleToUser }
+            .orEmpty()
+        if (msgNodes.isNotEmpty()) {
+            val last = msgNodes.maxByOrNull { n -> Rect().also { n.getBoundsInScreen(it) }.bottom }!!
+            val text = last.text?.toString()?.trim().orEmpty()
+            // Pesan terakhir bukan teks (foto/stiker/lokasi) → jangan bales pesan lama
+            if (text.isEmpty()) return null
+            val rowId = generateSequence(last.parent) { it.parent }.take(3)
+                .mapNotNull { it.viewIdResourceName }.firstOrNull { it.contains("row_") } ?: ""
+            val incoming = when {
+                rowId.contains("row_rec") -> true
+                rowId.contains("row_send") || rowId.contains("row_sent") -> false
+                else -> Rect().also { last.getBoundsInScreen(it) }.centerX() < resources.displayMetrics.widthPixels / 2
+            }
+            return text to incoming
+        }
+        // Cadangan: tebak dari posisi TextView
+        val screenW = resources.displayMetrics.widthPixels
+        val screenH = resources.displayMetrics.heightPixels
+        val inputRect = Rect().also { input.getBoundsInScreen(it) }
+        val topLimit = (screenH * 0.10).toInt()
+        var best: AccessibilityNodeInfo? = null
+        var bestRect: Rect? = null
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val n = queue.removeFirst()
+            for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+            if (n.className?.toString()?.endsWith("TextView") != true || n.isEditable) continue
+            val text = n.text?.toString()?.trim().orEmpty()
+            if (text.isEmpty() || !n.isVisibleToUser) continue
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            if (r.top < topLimit || r.bottom > inputRect.top) continue
+            val lower = text.lowercase()
+            if (timeLike.matches(text) || systemNotice.any { lower.contains(it) }) continue
+            if (lower == "hari ini" || lower == "kemarin") continue
+            if (bestRect == null || r.bottom > bestRect.bottom) { best = n; bestRect = r }
+        }
+        val node = best ?: return null
+        val incoming = bestRect!!.centerX() < screenW / 2
+        return node.text.toString().trim() to incoming
+    }
+
+    /** Tombol kirim yang muncul setelah kolom pesan terisi */
+    private fun findSendButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        listOf("send_button", "send", "btn_send", "send_btn").forEach { id ->
+            findNodeById(root, "com.michatapp.im:id/$id")?.takeIf { it.isVisibleToUser }?.let { return it }
+        }
+        // Cuma cari di baris kolom ketik, supaya bubble chat yang berisi kata "kirim" tidak ikut terpencet
+        val inputTop = findEditable(root)?.let { e -> Rect().also { e.getBoundsInScreen(it) }.top }
+            ?: (resources.displayMetrics.heightPixels * 0.75).toInt()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val n = queue.removeFirst()
+            for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+            if (!n.isVisibleToUser || n.isEditable) continue
+            if (Rect().also { n.getBoundsInScreen(it) }.bottom < inputTop - 24) continue
+            val label = ((n.text?.toString() ?: "") + " " + (n.contentDescription?.toString() ?: "")).lowercase()
+            val id = n.viewIdResourceName ?: ""
+            if (label.contains("kirim") || label.contains("send") || id.contains("send", ignoreCase = true)) {
+                return clickableAncestor(n) ?: n
+            }
+        }
+        return null
+    }
+
+    /** Tab "Chat" di bagian bawah halaman utama MiChat */
+    private fun findChatTab(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        if (findNodeById(root, "com.michatapp.im:id/view_pager") == null) return null
+        val screenH = resources.displayMetrics.heightPixels
+        return root.findAccessibilityNodeInfosByText("Chat")?.firstOrNull { n ->
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            n.text?.toString() == "Chat" && r.top > screenH * 0.8
+        }
+    }
+
+    private fun clickableAncestor(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var cur: AccessibilityNodeInfo? = node
+        while (cur != null) {
+            if (cur.isClickable) return cur
+            cur = cur.parent
+        }
+        return null
     }
 
     private fun findNodeById(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {

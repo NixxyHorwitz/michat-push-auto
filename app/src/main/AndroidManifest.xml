@@ -51,6 +51,13 @@
             android:theme="@style/Theme.MiChatAutomator.Main"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Editor aturan Auto Reply -->
+        <activity
+            android:name=".ui.AutoReplyActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MiChatAutomator.Main"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Activity Riwayat Pengiriman -->
         <activity
             android:name=".ui.HistoryActivity"
