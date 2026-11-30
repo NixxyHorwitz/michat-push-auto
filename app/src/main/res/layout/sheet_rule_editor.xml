@@ -109,6 +109,95 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal" />
         </HorizontalScrollView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:letterSpacing="0.08"
+            android:text="CARA NYOCOKIN"
+            android:textColor="@color/nx_text_3"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggle_match"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_match_exact"
+                style="@style/Nx.Toggle"
+                android:layout_height="44dp"
+                android:text="Persis"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_match_contains"
+                style="@style/Nx.Toggle"
+                android:layout_height="44dp"
+                android:text="Ada katanya"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_match_fuzzy"
+                style="@style/Nx.Toggle"
+                android:layout_height="44dp"
+                android:text="✨ Fleksibel"
+                android:textSize="12sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:id="@+id/tv_match_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text=""
+            android:textColor="@color/nx_text_3"
+            android:textSize="12sp" />
+
+        <!-- Tes langsung: pesan ini kena aturan ini ga? -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_row"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🧪"
+                android:textSize="16sp" />
+
+            <EditText
+                android:id="@+id/et_rule_test"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="Tes ketikan orang, mis: di mna?"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/nx_text"
+                android:textColorHint="@color/nx_text_3"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_rule_test_result"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Info pemicu khusus (mode "Baru di-acc" / cadangan) -->

@@ -18,6 +18,9 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.michat.automator.R
 import com.michat.automator.data.AutoReplyStore
+import com.michat.automator.data.MatchMode
+import com.michat.automator.data.ReplyMatcher
+import com.google.android.material.button.MaterialButtonToggleGroup
 
 /**
  * Editor aturan auto reply dalam bottom sheet:
@@ -33,7 +36,8 @@ class RuleEditorSheet(
     private val triggers: List<String>?,
     private val reply: String,
     private val fixedTriggerInfo: String? = null,
-    private val onSave: (List<String>, String) -> Unit
+    private val initialMode: MatchMode = MatchMode.FUZZY,
+    private val onSave: (List<String>, String, MatchMode) -> Unit
 ) {
     companion object {
         private const val MAX_REPLY = 300
@@ -51,6 +55,10 @@ class RuleEditorSheet(
     private lateinit var etReply: EditText
     private lateinit var tvPreview: TextView
     private lateinit var tvCount: TextView
+    private var mode = initialMode
+    private var etTest: EditText? = null
+    private var tvTestResult: TextView? = null
+    private var tvMatchHint: TextView? = null
 
     fun show() {
         val view = LayoutInflater.from(ctx).inflate(R.layout.sheet_rule_editor, null)
@@ -91,6 +99,7 @@ class RuleEditorSheet(
             renderChips()
             setupTriggerInput(view)
             setupSuggestions(view.findViewById(R.id.row_trigger_suggestions))
+            setupMatchMode(view)
         }
 
         etReply.setText(reply)
@@ -126,7 +135,7 @@ class RuleEditorSheet(
                     shake(etReply)
                 }
                 else -> {
-                    onSave(selected.toList(), text)
+                    onSave(selected.toList(), text, mode)
                     dialog.dismiss()
                 }
             }
@@ -149,6 +158,7 @@ class RuleEditorSheet(
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     selected.remove(word)
                     renderChips()
+                    updateRuleTest()
                 }
             })
         }
@@ -164,6 +174,49 @@ class RuleEditorSheet(
     private fun addTrigger(raw: String) {
         AutoReplyStore.parseTriggers(raw).forEach { if (it !in selected) selected.add(it) }
         renderChips()
+        updateRuleTest()
+    }
+
+    // ------------------------------------------------------------------ mode cocok + tes
+
+    private fun setupMatchMode(view: View) {
+        val group = view.findViewById<MaterialButtonToggleGroup>(R.id.toggle_match)
+        tvMatchHint = view.findViewById(R.id.tv_match_hint)
+        etTest = view.findViewById(R.id.et_rule_test)
+        tvTestResult = view.findViewById(R.id.tv_rule_test_result)
+        group.check(when (mode) {
+            MatchMode.EXACT -> R.id.btn_match_exact
+            MatchMode.CONTAINS -> R.id.btn_match_contains
+            MatchMode.FUZZY -> R.id.btn_match_fuzzy
+        })
+        tvMatchHint?.text = mode.hint
+        group.addOnButtonCheckedListener { g, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            g.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            mode = when (id) {
+                R.id.btn_match_exact -> MatchMode.EXACT
+                R.id.btn_match_contains -> MatchMode.CONTAINS
+                else -> MatchMode.FUZZY
+            }
+            tvMatchHint?.text = mode.hint
+            updateRuleTest()
+        }
+        etTest?.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = updateRuleTest()
+        })
+    }
+
+    /** "di mna?" kena aturan ini? Tampilkan ✓ + kata yang kena, atau ✗ */
+    private fun updateRuleTest() {
+        val et = etTest ?: return
+        val out = tvTestResult ?: return
+        val msg = et.text.toString()
+        if (msg.isBlank()) { out.text = ""; return }
+        val hit = ReplyMatcher.firstMatch(msg, selected, mode)
+        out.text = if (hit != null) "✓ kena \"$hit\"" else "✗ ga kena"
+        out.setTextColor(ContextCompat.getColor(ctx, if (hit != null) R.color.nx_primary else R.color.nx_warn))
     }
 
     private fun addPendingTrigger() {

@@ -73,7 +73,7 @@ class AutoReplyActivity : AppCompatActivity() {
         }
         tvFallback.setOnClickListener {
             RuleEditorSheet(this, "🛟  Balasan cadangan", null, AutoReplyStore.fallback(this),
-                "Dipakai kalau pesan masuk ga cocok sama aturan mana pun.") { _, reply ->
+                "Dipakai kalau pesan masuk ga cocok sama aturan mana pun.") { _, reply, _ ->
                 AutoReplyStore.setFallback(this, swFallback.isChecked, reply)
                 renderFallback(); updateTest()
             }.show()
@@ -89,7 +89,7 @@ class AutoReplyActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.card_ar_accept).setOnClickListener {
             RuleEditorSheet(this, "🤝  Baru di-acc", null, AutoReplyStore.acceptReply(this),
-                "Pemicu: orang baru nerima lo jadi teman → MiChat ngirim pesan otomatis \"Saya lewat Pengguna di Sekitar, terima kamu sebagai teman…\"") { _, reply ->
+                "Pemicu: orang baru nerima lo jadi teman → MiChat ngirim pesan otomatis \"Saya lewat Pengguna di Sekitar, terima kamu sebagai teman…\"") { _, reply, _ ->
                 AutoReplyStore.setAccept(this, swAccept.isChecked, reply)
                 renderAccept(); updateTest()
             }.show()
@@ -134,7 +134,12 @@ class AutoReplyActivity : AppCompatActivity() {
         val inflater = LayoutInflater.from(this)
         rules.forEachIndexed { index, rule ->
             val v = inflater.inflate(R.layout.item_reply_rule, listRules, false)
-            v.findViewById<TextView>(R.id.tv_rule_triggers).text = rule.triggers.joinToString(" · ")
+            val badge = when (rule.mode) {
+                com.michat.automator.data.MatchMode.EXACT -> "🎯"
+                com.michat.automator.data.MatchMode.CONTAINS -> "🔎"
+                com.michat.automator.data.MatchMode.FUZZY -> "✨"
+            }
+            v.findViewById<TextView>(R.id.tv_rule_triggers).text = "$badge ${rule.triggers.joinToString(" · ")}"
             v.findViewById<TextView>(R.id.tv_rule_reply).text = "↳ ${rule.reply}"
             val sw = v.findViewById<SwitchMaterial>(R.id.sw_rule)
             sw.isChecked = rule.enabled
@@ -173,10 +178,11 @@ class AutoReplyActivity : AppCompatActivity() {
             this,
             if (existing == null) "✏️  Aturan baru" else "✏️  Edit aturan",
             existing?.triggers ?: emptyList(),
-            existing?.reply ?: ""
-        ) { triggers, reply ->
-            val updated = existing?.copy(triggers = triggers, reply = reply)
-                ?: ReplyRule(triggers = triggers, reply = reply)
+            existing?.reply ?: "",
+            initialMode = existing?.mode ?: com.michat.automator.data.MatchMode.FUZZY
+        ) { triggers, reply, mode ->
+            val updated = existing?.copy(triggers = triggers, reply = reply, mode = mode)
+                ?: ReplyRule(triggers = triggers, reply = reply, mode = mode)
             if (index == null) rules.add(updated) else rules[index] = updated
             AutoReplyStore.saveRules(this, rules)
             loadRules()

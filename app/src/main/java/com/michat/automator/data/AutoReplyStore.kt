@@ -12,7 +12,8 @@ data class ReplyRule(
     val id: String = UUID.randomUUID().toString(),
     val triggers: List<String>,
     val reply: String,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val mode: MatchMode = MatchMode.FUZZY
 )
 
 data class ReplyLog(val name: String, val incoming: String, val reply: String, val time: Long)
@@ -79,7 +80,8 @@ object AutoReplyStore {
                     id = o.optString("id", UUID.randomUUID().toString()),
                     triggers = (0 until t.length()).map { t.getString(it) },
                     reply = o.getString("r"),
-                    enabled = o.optBoolean("on", true)
+                    enabled = o.optBoolean("on", true),
+                    mode = MatchMode.from(o.optString("m", null))
                 )
             }
         } catch (e: Exception) {
@@ -90,7 +92,8 @@ object AutoReplyStore {
     fun saveRules(ctx: Context, rules: List<ReplyRule>) {
         val arr = JSONArray()
         rules.forEach { r ->
-            arr.put(JSONObject().put("id", r.id).put("t", JSONArray(r.triggers)).put("r", r.reply).put("on", r.enabled))
+            arr.put(JSONObject().put("id", r.id).put("t", JSONArray(r.triggers)).put("r", r.reply)
+                .put("on", r.enabled).put("m", r.mode.name))
         }
         prefs(ctx).edit().putString(KEY_RULES, arr.toString()).apply()
     }
@@ -114,25 +117,14 @@ object AutoReplyStore {
 
     // ------------------------------------------------------------------ pencocokan
 
-    fun normalize(text: String): String =
-        text.lowercase(Locale.ROOT)
-            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")   // buang tanda baca & emoji
-            .replace(Regex("(\\p{L})\\1{2,}"), "$1")      // "haiiii" → "hai", "pppp" → "p"
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    fun normalize(text: String): String = ReplyMatcher.normalize(text)
 
     /** Aturan yang cocok untuk [message], atau null. */
     fun match(ctx: Context, message: String): ReplyRule? {
-        val msg = normalize(message)
-        if (msg.isEmpty()) return null
-        // "pp" / "ppp" juga dianggap "p"
-        val collapsed = msg.replace(Regex("(\\p{L})\\1+"), "$1")
-        val padded = " $msg "
+        if (normalize(message).isEmpty()) return null
+        // Tiap aturan pakai mode cocoknya sendiri (Persis / Ada katanya / Fleksibel)
         return rules(ctx).filter { it.enabled }.firstOrNull { rule ->
-            rule.triggers.any { trig ->
-                val t = normalize(trig)
-                t.isNotEmpty() && (msg == t || collapsed == t || padded.contains(" $t "))
-            }
+            ReplyMatcher.firstMatch(message, rule.triggers, rule.mode) != null
         }
     }
 
