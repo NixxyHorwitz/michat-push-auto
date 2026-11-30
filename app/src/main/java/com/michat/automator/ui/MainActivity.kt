@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         setTheme(R.style.Theme_MiChatAutomator_Main)
         super.onCreate(savedInstanceState)
         if (!LicenseManager.isValid(this)) {
-            ActivationActivity.open(this)
+            if (LicenseManager.isLocked(this)) LockedActivity.open(this) else ActivationActivity.open(this)
             finish()
             return
         }
@@ -406,6 +406,17 @@ class MainActivity : AppCompatActivity() {
     private fun applyModeUi(animate: Boolean = false) {
         if (animate) android.transition.TransitionManager.beginDelayedTransition(
             contentMain, android.transition.AutoTransition().setDuration(200))
+        // Mode yang ga termasuk lisensi dikunci
+        val f = LicenseManager.features(this)
+        val btnPush = findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_mode_push)
+        val btnReply = findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_mode_reply)
+        btnPush.isEnabled = f.push
+        btnReply.isEnabled = f.autoReply
+        btnPush.text = if (f.push) "🎯  Push (sapa)" else "🔒  Push"
+        btnReply.text = if (f.autoReply) "💬  Auto Reply" else "🔒  Auto Reply"
+        if (selectedMode() == BotMode.AUTO_REPLY && !f.autoReply && f.push) toggleBotMode.check(R.id.btn_mode_push)
+        if (selectedMode() == BotMode.PUSH && !f.push && f.autoReply) toggleBotMode.check(R.id.btn_mode_reply)
+
         val reply = selectedMode() == BotMode.AUTO_REPLY
         groupPush.visibility = if (reply) View.GONE else View.VISIBLE
         groupReply.visibility = if (reply) View.VISIBLE else View.GONE
@@ -467,12 +478,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun onLicenseChanged() {
         if (isFinishing) return
-        if (!LicenseManager.isValid(this)) lockApp() else refreshLicenseChip()
+        if (!LicenseManager.isValid(this)) lockApp() else { refreshLicenseChip(); applyModeUi() }
     }
 
     private fun lockApp() {
         MiChatAutomationService.instance?.stopBot()
-        ActivationActivity.open(this)
+        if (LicenseManager.isLocked(this)) LockedActivity.open(this) else ActivationActivity.open(this)
         finish()
     }
 
@@ -610,6 +621,11 @@ class MainActivity : AppCompatActivity() {
         btnLaunch.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         pop(btnLaunch)
         if (!LicenseManager.isValid(this)) { lockApp(); return }
+        val f = LicenseManager.features(this)
+        if ((selectedMode() == BotMode.PUSH && !f.push) || (selectedMode() == BotMode.AUTO_REPLY && !f.autoReply)) {
+            Toast.makeText(this, "🔒 Mode ${selectedMode().label} ga termasuk lisensi lo. Chat penjual buat upgrade ya", Toast.LENGTH_LONG).show()
+            return
+        }
         if (!hasOverlayPermission() || !AccessibilityHelper.isRunning()) {
             refreshPermissionState()
             shake(bannerPerm)

@@ -40,7 +40,7 @@ export default function CreateKeysForm() {
     <details className="card create" open>
       <summary>
         <span>➕ Buat key</span>
-        <span className="muted">semua fitur kebuka</span>
+        <span className="muted">pilih durasi &amp; fitur</span>
       </summary>
 
       <form action={action} className="create-form">
@@ -60,6 +60,14 @@ export default function CreateKeysForm() {
               <input name="customDays" type="number" inputMode="numeric" min={1} max={3650} defaultValue={14} />
             </label>
           )}
+        </fieldset>
+
+        <fieldset>
+          <legend>Fitur yang kebuka</legend>
+          <div className="feat-pick">
+            <label><input type="checkbox" name="f_push" defaultChecked /> 🎯 Push</label>
+            <label><input type="checkbox" name="f_auto_reply" defaultChecked /> 💬 Auto Reply</label>
+          </div>
         </fieldset>
 
         <div className="two">

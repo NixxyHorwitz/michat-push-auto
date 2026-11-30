@@ -1,8 +1,14 @@
 import { createPrivateKey, randomInt, sign } from "node:crypto";
 import { sql, type Features } from "./db";
 
-/** Semua key membuka semua fitur; paket hanya dibedakan durasi */
-export const FULL_FEATURES: Features = { custom_message: true, gender_icon: true };
+/** Fitur default: semua kebuka. Per key bisa dimatikan (kolom license_keys.features). */
+export const FULL_FEATURES: Features = { push: true, auto_reply: true, custom_message: true, gender_icon: true };
+
+/** Fitur efektif sebuah key = default + override per key */
+export function keyFeatures(raw: unknown): Features {
+  const o = raw && typeof raw === "object" ? (raw as Features) : {};
+  return { ...FULL_FEATURES, ...o };
+}
 
 export function durationLabel(days: number | null | undefined): string {
   if (!days) return "Permanen";
@@ -56,7 +62,7 @@ export function signToken(payload: TokenPayload): string {
 
 export type LicenseResult =
   | { ok: true; token: string; plan: string; expiresAt: number | null; features: Features; serverTime: number }
-  | { ok: false; code: "invalid" | "revoked" | "expired" | "device_limit" | "not_activated" | "bad_request"; message: string; serverTime: number };
+  | { ok: false; code: "invalid" | "revoked" | "locked" | "expired" | "device_limit" | "not_activated" | "bad_request"; message: string; serverTime: number };
 
 const fail = (code: Extract<LicenseResult, { ok: false }>["code"], message: string): LicenseResult => ({
   ok: false,
@@ -86,6 +92,8 @@ export async function validateLicense(opts: {
   const lic = rows[0];
   if (!lic) return fail("invalid", "Key tidak ditemukan");
   if (lic.status === "revoked") return fail("revoked", "Key sudah dinonaktifkan");
+  // Dikunci admin: app pembeli nampilin layar terkunci (bukan halaman masukin key)
+  if (lic.status === "locked") return fail("locked", "App lo lagi dikunci admin. Hubungi penjual ya 🙏");
 
   const now = new Date();
   if (lic.expires_at && new Date(lic.expires_at) <= now) return fail("expired", "Masa aktif key sudah habis");
@@ -122,10 +130,10 @@ export async function validateLicense(opts: {
     d: deviceId,
     p: "full",
     pn: durationLabel(lic.duration_days),
-    f: FULL_FEATURES,
+    f: keyFeatures(lic.features),
     exp,
     iat,
     chk: Math.min(iat + OFFLINE_GRACE_MS, exp ?? Number.MAX_SAFE_INTEGER),
   });
-  return { ok: true, token, plan: durationLabel(lic.duration_days), expiresAt: exp, features: FULL_FEATURES, serverTime: iat };
+  return { ok: true, token, plan: durationLabel(lic.duration_days), expiresAt: exp, features: keyFeatures(lic.features), serverTime: iat };
 }

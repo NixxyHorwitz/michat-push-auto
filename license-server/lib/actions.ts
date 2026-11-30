@@ -28,6 +28,11 @@ export async function createKeysAction(_prev: CreateKeysState | undefined, form:
   const qty = Math.min(Math.max(Number(form.get("qty") ?? 1), 1), 200);
   const maxDevices = Math.min(Math.max(Number(form.get("maxDevices") ?? 1), 1), 20);
   const note = String(form.get("note") ?? "").slice(0, 200) || null;
+  const features = {
+    push: form.get("f_push") === "on",
+    auto_reply: form.get("f_auto_reply") === "on",
+  };
+  if (!features.push && !features.auto_reply) return { error: "Pilih minimal 1 fitur" };
 
   let days: number | null;
   if (durationRaw === "lifetime") days = null;
@@ -42,15 +47,15 @@ export async function createKeysAction(_prev: CreateKeysState | undefined, form:
   while (keys.length < qty) {
     const k = generateKey();
     const inserted = (await sql`
-      INSERT INTO license_keys (key, plan_id, duration_days, max_devices, note)
-      VALUES (${k}, 'full', ${days}, ${maxDevices}, ${note})
+      INSERT INTO license_keys (key, plan_id, duration_days, max_devices, note, features)
+      VALUES (${k}, 'full', ${days}, ${maxDevices}, ${note}, ${JSON.stringify(features)}::jsonb)
       ON CONFLICT (key) DO NOTHING RETURNING key`) as any[];
     if (inserted.length) keys.push(k);
   }
   revalidatePath("/admin");
   return {
     keys,
-    summary: `${keys.length} key · ${durationLabel(days)} · ${maxDevices} HP`,
+    summary: `${keys.length} key · ${durationLabel(days)} · ${maxDevices} HP · ${[features.push && "Push", features.auto_reply && "Auto Reply"].filter(Boolean).join(" + ")}`,
   };
 }
 export async function keyAction(form: FormData) {
@@ -64,6 +69,22 @@ export async function keyAction(form: FormData) {
     case "restore":
       await sql`UPDATE license_keys SET status = 'active' WHERE key = ${key}`;
       break;
+    case "lock":
+      await sql`UPDATE license_keys SET status = 'locked' WHERE key = ${key}`;
+      break;
+    case "unlock":
+      await sql`UPDATE license_keys SET status = 'active' WHERE key = ${key}`;
+      break;
+    case "feature": {
+      // Nyalakan/matikan satu fitur untuk key ini
+      const name = String(form.get("feature") ?? "");
+      if (!["push", "auto_reply"].includes(name)) break;
+      const rows = (await sql`SELECT features FROM license_keys WHERE key = ${key}`) as any[];
+      const cur = { push: true, auto_reply: true, ...(rows[0]?.features ?? {}) } as Record<string, boolean>;
+      cur[name] = !cur[name];
+      await sql`UPDATE license_keys SET features = ${JSON.stringify(cur)}::jsonb WHERE key = ${key}`;
+      break;
+    }
     case "reset":
       await sql`DELETE FROM activations WHERE key = ${key}`;
       break;

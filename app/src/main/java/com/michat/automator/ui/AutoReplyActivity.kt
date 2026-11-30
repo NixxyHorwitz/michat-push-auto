@@ -28,7 +28,9 @@ class AutoReplyActivity : AppCompatActivity() {
     private lateinit var etTest: EditText
     private lateinit var tvTestResult: TextView
     private lateinit var swFallback: SwitchMaterial
-    private lateinit var etFallback: TextInputEditText
+    private lateinit var tvFallback: TextView
+    private lateinit var swAccept: SwitchMaterial
+    private lateinit var tvAcceptReply: TextView
     private var rules = mutableListOf<ReplyRule>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,7 +43,9 @@ class AutoReplyActivity : AppCompatActivity() {
         etTest = findViewById(R.id.et_ar_test)
         tvTestResult = findViewById(R.id.tv_ar_test_result)
         swFallback = findViewById(R.id.sw_ar_fallback)
-        etFallback = findViewById(R.id.et_ar_fallback)
+        tvFallback = findViewById(R.id.tv_ar_fallback)
+        swAccept = findViewById(R.id.sw_ar_accept)
+        tvAcceptReply = findViewById(R.id.tv_ar_accept_reply)
 
         findViewById<View>(R.id.btn_ar_back).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_ar_add).setOnClickListener { editRule(null) }
@@ -50,6 +54,8 @@ class AutoReplyActivity : AppCompatActivity() {
                 .setMessage("Balikin semua aturan ke bawaan? Aturan buatan lo bakal ilang.")
                 .setPositiveButton("Balikin") { _, _ ->
                     AutoReplyStore.resetDefaults(this)
+                    swAccept.isChecked = true
+                    renderAccept()
                     loadRules()
                     Toast.makeText(this, "Aturan dibalikin ke bawaan", Toast.LENGTH_SHORT).show()
                 }
@@ -57,15 +63,37 @@ class AutoReplyActivity : AppCompatActivity() {
                 .show()
         }
 
+        // Balasan cadangan (kalau ga ada aturan yang cocok)
         swFallback.isChecked = AutoReplyStore.fallbackEnabled(this)
-        etFallback.setText(AutoReplyStore.fallback(this))
-        etFallback.isEnabled = swFallback.isChecked
+        renderFallback()
         swFallback.setOnCheckedChangeListener { v, on ->
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            etFallback.isEnabled = on
-            saveFallback()
+            AutoReplyStore.setFallback(this, on, AutoReplyStore.fallback(this))
+            renderFallback(); updateTest()
         }
-        etFallback.addTextChangedListener(simpleWatcher { saveFallback() })
+        tvFallback.setOnClickListener {
+            RuleEditorSheet(this, "🛟  Balasan cadangan", null, AutoReplyStore.fallback(this),
+                "Dipakai kalau pesan masuk ga cocok sama aturan mana pun.") { _, reply ->
+                AutoReplyStore.setFallback(this, swFallback.isChecked, reply)
+                renderFallback(); updateTest()
+            }.show()
+        }
+
+        // Pemicu khusus "Baru di-acc"
+        swAccept.isChecked = AutoReplyStore.acceptEnabled(this)
+        renderAccept()
+        swAccept.setOnCheckedChangeListener { v, on ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            AutoReplyStore.setAccept(this, on, AutoReplyStore.acceptReply(this))
+            renderAccept(); updateTest()
+        }
+        findViewById<View>(R.id.card_ar_accept).setOnClickListener {
+            RuleEditorSheet(this, "🤝  Baru di-acc", null, AutoReplyStore.acceptReply(this),
+                "Pemicu: orang baru nerima lo jadi teman → MiChat ngirim pesan otomatis \"Saya lewat Pengguna di Sekitar, terima kamu sebagai teman…\"") { _, reply ->
+                AutoReplyStore.setAccept(this, swAccept.isChecked, reply)
+                renderAccept(); updateTest()
+            }.show()
+        }
         etTest.addTextChangedListener(simpleWatcher { updateTest() })
 
         loadRules()
@@ -78,9 +106,14 @@ class AutoReplyActivity : AppCompatActivity() {
         override fun afterTextChanged(s: Editable?) = block()
     }
 
-    private fun saveFallback() {
-        AutoReplyStore.setFallback(this, swFallback.isChecked, etFallback.text?.toString().orEmpty())
-        updateTest()
+    private fun renderFallback() {
+        tvFallback.text = "↳ ${AutoReplyStore.fallback(this)}  ✏️"
+        tvFallback.alpha = if (swFallback.isChecked) 1f else 0.5f
+    }
+
+    private fun renderAccept() {
+        tvAcceptReply.text = "↳ ${AutoReplyStore.acceptReply(this)}"
+        findViewById<View>(R.id.card_ar_accept).alpha = if (swAccept.isChecked) 1f else 0.55f
     }
 
     private fun updateTest() {
@@ -136,38 +169,18 @@ class AutoReplyActivity : AppCompatActivity() {
 
     private fun editRule(index: Int?) {
         val existing = index?.let { rules[it] }
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_reply_rule, null)
-        val etTriggers = view.findViewById<TextInputEditText>(R.id.et_rule_triggers)
-        val etReply = view.findViewById<TextInputEditText>(R.id.et_rule_reply)
-        existing?.let {
-            etTriggers.setText(it.triggers.joinToString(", "))
-            etReply.setText(it.reply)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Aturan baru" else "Edit aturan")
-            .setView(view)
-            .setPositiveButton("Simpan", null)
-            .setNegativeButton("Batal", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val triggers = AutoReplyStore.parseTriggers(etTriggers.text?.toString().orEmpty())
-                val reply = etReply.text?.toString()?.trim().orEmpty()
-                when {
-                    triggers.isEmpty() -> etTriggers.error = "Isi minimal 1 kata"
-                    reply.isEmpty() -> etReply.error = "Balasannya jangan kosong"
-                    else -> {
-                        val updated = existing?.copy(triggers = triggers, reply = reply)
-                            ?: ReplyRule(triggers = triggers, reply = reply)
-                        if (index == null) rules.add(updated) else rules[index] = updated
-                        AutoReplyStore.saveRules(this, rules)
-                        loadRules()
-                        dialog.dismiss()
-                    }
-                }
-            }
-        }
-        dialog.show()
+        RuleEditorSheet(
+            this,
+            if (existing == null) "✏️  Aturan baru" else "✏️  Edit aturan",
+            existing?.triggers ?: emptyList(),
+            existing?.reply ?: ""
+        ) { triggers, reply ->
+            val updated = existing?.copy(triggers = triggers, reply = reply)
+                ?: ReplyRule(triggers = triggers, reply = reply)
+            if (index == null) rules.add(updated) else rules[index] = updated
+            AutoReplyStore.saveRules(this, rules)
+            loadRules()
+        }.show()
     }
 
     private fun loadLogs() {

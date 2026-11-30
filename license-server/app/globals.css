@@ -187,6 +187,21 @@ details > summary .muted { margin-left: auto; font-weight: 500; }
 .pill.expired { background: #ffb54726; color: var(--warn); }
 .pill.revoked { background: #ff6b7a26; color: var(--danger); }
 .pill.plan { background: var(--surface-2); color: var(--text-2); }
+.pill.locked { background: #ffb54733; color: var(--warn); }
+.chip.locked b { color: var(--warn); }
+.key-card.locked { border-left-color: var(--warn); }
+.key-device { margin: 6px 0 0; font-size: 13px; color: var(--text-2); word-break: break-word; }
+.key-feats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.key-feats form { display: flex; }
+.feat { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 99px; }
+.feat.on { background: #00e5a01f; color: var(--primary); border-color: #00e5a055; }
+.feat.off { background: #ff6b7a14; color: var(--danger); border-color: #ff6b7a44; text-decoration: line-through; }
+.ok-btn { color: var(--primary); }
+.feat-pick { display: flex; gap: 8px; }
+.feat-pick label { flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--stroke); color: var(--text); font-size: 14px; }
+.feat-pick label:has(input:checked) { border-color: var(--primary); background: #00e5a01a; color: var(--primary); }
+.feat-pick input { width: 18px; height: 18px; min-height: 0; accent-color: var(--primary); }
 
 /* ---------- Paket ---------- */
 .plan-row { padding: 12px 0; border-top: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 10px; }

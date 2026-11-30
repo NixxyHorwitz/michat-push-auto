@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { keyAction, logoutAction } from "@/lib/actions";
 import { sql, type LicenseRow } from "@/lib/db";
-import { durationLabel } from "@/lib/license";
+import { durationLabel, keyFeatures } from "@/lib/license";
 import ConfirmButton from "./ConfirmButton";
 import CopyButton from "./CopyButton";
 import CreateKeysForm from "./CreateKeysForm";
@@ -20,10 +20,11 @@ const fmt = (iso: string | null) =>
       })
     : "—";
 
-type St = "active" | "unused" | "expired" | "revoked";
+type St = "active" | "unused" | "expired" | "revoked" | "locked";
 
 function statusOf(k: LicenseRow): St {
   if (k.status === "revoked") return "revoked";
+  if (k.status === "locked") return "locked";
   if (!k.activated_at) return "unused";
   if (k.expires_at && new Date(k.expires_at) <= new Date()) return "expired";
   return "active";
@@ -34,6 +35,7 @@ const STATUS_LABEL: Record<St, string> = {
   unused: "Belum dipakai",
   expired: "Kadaluarsa",
   revoked: "Dicabut",
+  locked: "Dikunci",
 };
 
 function remaining(k: LicenseRow) {
@@ -56,7 +58,8 @@ export default async function AdminPage({
 
   const like = `%${q.trim()}%`;
   const keys = (await sql`
-    SELECT k.*,
+    SELECT k.*, k.features AS key_features,
+           (SELECT string_agg(COALESCE(a.device_name, a.device_id), ', ') FROM activations a WHERE a.key = k.key) AS devices,
            (SELECT count(*)::int FROM activations a WHERE a.key = k.key) AS device_count,
            (SELECT max(last_seen) FROM activations a WHERE a.key = k.key) AS last_seen
     FROM license_keys k
@@ -80,6 +83,7 @@ export default async function AdminPage({
     { id: "active", label: "Aktif", n: count("active") },
     { id: "unused", label: "Baru", n: count("unused") },
     { id: "expired", label: "Habis", n: count("expired") },
+    { id: "locked", label: "Dikunci", n: count("locked") },
     { id: "revoked", label: "Dicabut", n: count("revoked") },
   ];
 
@@ -148,6 +152,24 @@ export default async function AdminPage({
                   </div>
 
                   {k.note && <p className="key-note">👤 {k.note}</p>}
+                  {k.devices && <p className="key-device">📱 {k.devices}</p>}
+
+                  {/* Fitur per key: tap buat nyala/mati */}
+                  <div className="key-feats">
+                    {([["push", "🎯 Push"], ["auto_reply", "💬 Auto Reply"]] as const).map(([f, label]) => {
+                      const on = keyFeatures(k.key_features)[f] !== false;
+                      return (
+                        <form action={keyAction} key={f}>
+                          <input type="hidden" name="key" value={k.key} />
+                          <input type="hidden" name="feature" value={f} />
+                          <button name="op" value="feature" className={`feat ${on ? "on" : "off"}`}
+                            title={on ? "Tap buat matiin fitur ini" : "Tap buat nyalain fitur ini"}>
+                            {on ? "✓" : "✕"} {label}
+                          </button>
+                        </form>
+                      );
+                    })}
+                  </div>
                   <p className="key-dates">
                     {k.expires_at ? <>s/d {fmt(k.expires_at)}</> : <>dibuat {fmt(k.created_at)}</>}
                     {k.last_seen && <> · online {fmt(k.last_seen)}</>}
@@ -167,6 +189,20 @@ export default async function AdminPage({
                       </select>
                       <button>Tambah</button>
                     </form>
+                    {k.status === "locked" ? (
+                      <form action={keyAction}>
+                        <input type="hidden" name="key" value={k.key} />
+                        <button name="op" value="unlock" className="ok-btn">🔓 Buka</button>
+                      </form>
+                    ) : k.status !== "revoked" && (
+                      <form action={keyAction}>
+                        <input type="hidden" name="key" value={k.key} />
+                        <ConfirmButton name="op" value="lock"
+                          message={`Kunci app untuk ${k.key}? App pembeli nampilin layar terkunci (key tetap ada, bisa dibuka lagi).`}>
+                          🔒 Kunci
+                        </ConfirmButton>
+                      </form>
+                    )}
                     {k.status === "revoked" ? (
                       <form action={keyAction}>
                         <input type="hidden" name="key" value={k.key} />

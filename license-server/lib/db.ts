@@ -17,6 +17,8 @@ export const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
   db()(strings, ...values)) as unknown as NeonQueryFunction<false, false>;
 
 export type Features = {
+  push?: boolean;
+  auto_reply?: boolean;
   custom_message?: boolean;
   gender_icon?: boolean;
 };
@@ -30,7 +32,9 @@ export type LicenseRow = {
   features: Features;
   duration_days: number | null;
   max_devices: number;
-  status: "active" | "revoked";
+  status: "active" | "revoked" | "locked";
+  key_features: Features | null;
+  devices: string | null;
   note: string | null;
   created_at: string;
   activated_at: string | null;

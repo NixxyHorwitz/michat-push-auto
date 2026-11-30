@@ -36,6 +36,9 @@ await sql`
     PRIMARY KEY (key, device_id)
   )`;
 
+// Fitur per key (null = semua fitur kebuka). Status: active | revoked | locked
+await sql`ALTER TABLE license_keys ADD COLUMN IF NOT EXISTS features JSONB`;
+
 // Semua key membuka semua fitur; paket hanya dibedakan durasi. "full" dipakai untuk key baru.
 const plans = [["full", "Full Akses", {}]];
 for (const [id, name, features] of plans) {

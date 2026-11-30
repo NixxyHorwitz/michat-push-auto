@@ -51,6 +51,12 @@
             android:theme="@style/Theme.MiChatAutomator.Main"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Layar saat app dikunci admin -->
+        <activity
+            android:name=".ui.LockedActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MiChatAutomator.Main" />
+
         <!-- Editor aturan Auto Reply -->
         <activity
             android:name=".ui.AutoReplyActivity"

@@ -39,7 +39,9 @@ object LicenseManager {
     /** Semua key sekarang membuka semua fitur (paket hanya beda durasi) */
     data class Features(
         val customMessage: Boolean,
-        val genderIcon: Boolean
+        val genderIcon: Boolean,
+        val push: Boolean = true,
+        val autoReply: Boolean = true
     )
 
     data class License(
@@ -52,7 +54,7 @@ object LicenseManager {
         val checkBy: Long
     )
 
-    enum class Status { VALID, NONE, EXPIRED, NEEDS_ONLINE, INVALID }
+    enum class Status { VALID, NONE, EXPIRED, NEEDS_ONLINE, INVALID, LOCKED }
 
     sealed class Result {
         data class Ok(val license: License) : Result()
@@ -120,6 +122,8 @@ object LicenseManager {
     }
 
     fun status(ctx: Context): Status {
+        // Dikunci admin: tampil layar terkunci (key tetap disimpan, bisa kebuka lagi)
+        if (prefs(ctx).getBoolean("locked", false)) return Status.LOCKED
         val lic = current(ctx) ?: return if (prefs(ctx).getString("token", null) != null) Status.INVALID
             else if (lastError(ctx) != null) Status.EXPIRED else Status.NONE
         val now = trustedNow(ctx)
@@ -134,7 +138,9 @@ object LicenseManager {
 
     /** Fitur yang boleh dipakai; tanpa lisensi valid semuanya tertutup */
     fun features(ctx: Context): Features =
-        if (isValid(ctx)) Features(customMessage = true, genderIcon = true) else Features(false, false)
+        if (isValid(ctx)) current(ctx)!!.features else Features(false, false, false, false)
+
+    fun isLocked(ctx: Context) = prefs(ctx).getBoolean("locked", false)
 
     fun remainingText(ctx: Context): String {
         val lic = current(ctx) ?: return "-"
@@ -172,19 +178,20 @@ object LicenseManager {
         if (checking) { callback?.let { waiters.add(it) }; return }
         val lic = current(ctx)
         val sinceLast = SystemClock.elapsedRealtime() - lastCheckAt
-        val due = (force && sinceLast >= MIN_FORCED_INTERVAL_MS) || lic == null ||
+        val due = (force && sinceLast >= MIN_FORCED_INTERVAL_MS) || lic == null || isLocked(ctx) ||
             trustedNow(ctx) - lic.issuedAt >= REFRESH_INTERVAL_MS || status(ctx) != Status.VALID
         if (!due) { callback?.invoke(null); return }
         lastCheckAt = SystemClock.elapsedRealtime()
         val body = JSONObject()
             .put("key", key)
             .put("deviceId", deviceId(ctx))
+            .put("deviceName", deviceName())
             .put("appVersion", BuildConfig.VERSION_NAME)
         request(ctx, "/api/check", body, key, lockOnReject = true) { callback?.invoke(it) }
     }
 
     fun signOut(ctx: Context) {
-        prefs(ctx).edit().remove("token").remove("key").remove("last_error").apply()
+        prefs(ctx).edit().remove("token").remove("key").remove("last_error").remove("locked").apply()
         cached = null
         notifyChanged()
     }
@@ -223,7 +230,7 @@ object LicenseManager {
                         Result.Fail("bad_token", "Respon server tidak valid")
                     } else {
                         prefs(app).edit().putString("token", token).putString("key", key)
-                            .remove("last_error").apply()
+                            .remove("last_error").remove("locked").apply()
                         cached = lic
                         Result.Ok(lic)
                     }
@@ -231,7 +238,11 @@ object LicenseManager {
                     val errCode = json.optString("code", "error")
                     val msg = json.optString("message", "Gagal (HTTP $code)")
                     // Ditolak server (dicabut/kadaluarsa/dll) → kunci app
-                    if (lockOnReject && errCode in setOf("revoked", "expired", "invalid", "not_activated")) {
+                    if (errCode == "locked") {
+                        // Dikunci admin → kunci app, tapi key tetap disimpan
+                        prefs(app).edit().remove("token").putBoolean("locked", true).putString("last_error", msg).apply()
+                        cached = null
+                    } else if (lockOnReject && errCode in setOf("revoked", "expired", "invalid", "not_activated")) {
                         prefs(app).edit().remove("token").putString("last_error", msg).apply()
                         cached = null
                     }
@@ -288,7 +299,9 @@ object LicenseManager {
                 planName = json.optString("pn", json.getString("p")),
                 features = Features(
                     customMessage = f.optBoolean("custom_message", true),
-                    genderIcon = f.optBoolean("gender_icon", true)
+                    genderIcon = f.optBoolean("gender_icon", true),
+                    push = f.optBoolean("push", true),
+                    autoReply = f.optBoolean("auto_reply", true)
                 ),
                 expiresAt = if (json.isNull("exp")) null else json.getLong("exp"),
                 issuedAt = json.getLong("iat"),

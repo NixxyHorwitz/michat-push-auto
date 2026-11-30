@@ -66,7 +66,11 @@ class SplashActivity : AppCompatActivity() {
             status.text = statusText
             val wait = (minShowMs - (System.currentTimeMillis() - startedAt)).coerceAtLeast(250)
             handler.postDelayed({
-                val target = if (toMain) MainActivity::class.java else ActivationActivity::class.java
+                val target = when {
+                    toMain -> MainActivity::class.java
+                    LicenseManager.isLocked(this) -> LockedActivity::class.java
+                    else -> ActivationActivity::class.java
+                }
                 startActivity(Intent(this, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
                 finish()
@@ -87,7 +91,11 @@ class SplashActivity : AppCompatActivity() {
         }, 6000)
         LicenseManager.refreshIfDue(this, force = true) {
             val ok = LicenseManager.isValid(this)
-            route(ok, if (ok) "Lisensi aman, gas! 🔥" else "Lisensi ga aktif 🔒")
+            route(ok, when {
+                ok -> "Lisensi aman, gas! 🔥"
+                LicenseManager.isLocked(this) -> "App lagi dikunci admin 🔒"
+                else -> "Lisensi ga aktif 🔒"
+            })
         }
     }
 

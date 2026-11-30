@@ -155,6 +155,63 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Pemicu khusus: orang baru nerima (acc) kita -->
+            <LinearLayout
+                android:id="@+id/card_ar_accept"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_guide"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🤝 Baru di-acc"
+                        android:textColor="#B3A2FF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pesan &quot;Saya lewat Pengguna di Sekitar…&quot;"
+                        android:textColor="@color/nx_text_3"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tv_ar_accept_reply"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="↳ Makasih udah di-acc kak"
+                        android:textColor="@color/nx_text_2"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/sw_ar_accept"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumbTint="@color/switch_thumb"
+                    android:trackTint="@color/switch_track" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/list_ar_rules"
                 android:layout_width="match_parent"
@@ -182,27 +239,17 @@
                 <TextView
                     style="@style/Nx.SwitchDesc"
                     android:text="Kalau mati, chat yang ga cocok aturan cuma dibuka (ga dibales)." />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_ar_fallback"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                <TextView
+                    android:id="@+id/tv_ar_fallback"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Balasan cadangan"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxStrokeColor="@color/nx_primary">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_ar_fallback"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textMultiLine|textCapSentences"
-                        android:textColor="@color/nx_text"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:background="@drawable/bg_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="12dp"
+                    android:text="↳ …"
+                    android:textColor="@color/nx_text_2"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <!-- Riwayat balasan -->

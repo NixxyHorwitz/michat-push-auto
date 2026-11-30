@@ -11,6 +11,7 @@ export async function POST(req: Request) {
     const result = await validateLicense({
       key: body.key,
       deviceId: body.deviceId,
+      deviceName: typeof body.deviceName === "string" ? body.deviceName.slice(0, 80) : undefined,
       appVersion: typeof body.appVersion === "string" ? body.appVersion.slice(0, 20) : undefined,
       allowNewDevice: false,
     });

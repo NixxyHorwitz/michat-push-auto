@@ -30,6 +30,9 @@ object AutoReplyStore {
     private const val KEY_FALLBACK_ON = "fallback_on"
     private const val KEY_FALLBACK = "fallback"
     private const val KEY_LOG = "log"
+    private const val KEY_ACC_ON = "acc_on"
+    private const val KEY_ACC_REPLY = "acc_reply"
+    const val DEFAULT_ACC_REPLY = "Makasih udah di-acc kak 😊 {salam kenal ya|lagi apa nih?|boleh kenalan?}"
     private const val MAX_LOG = 200
 
     private val random = Random()
@@ -92,7 +95,10 @@ object AutoReplyStore {
         prefs(ctx).edit().putString(KEY_RULES, arr.toString()).apply()
     }
 
-    fun resetDefaults(ctx: Context) = saveRules(ctx, DEFAULT_RULES)
+    fun resetDefaults(ctx: Context) {
+        saveRules(ctx, DEFAULT_RULES)
+        setAccept(ctx, true, DEFAULT_ACC_REPLY)
+    }
 
     fun fallbackEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_FALLBACK_ON, false)
     fun fallback(ctx: Context): String =
@@ -131,7 +137,25 @@ object AutoReplyStore {
     }
 
     /** Balasan final untuk [message] (spintax sudah diacak), atau null kalau tidak ada yang cocok. */
+    // ------------------------------------------------------------------ "Baru di-acc"
+
+    /** Pesan otomatis MiChat waktu orang nerima kita jadi teman ("Saya lewat Pengguna di Sekitar terima kamu…") */
+    fun isAcceptNotice(text: String): Boolean {
+        val l = text.lowercase(Locale.ROOT)
+        return l.contains("saya lewat") && (l.contains("terima kamu") || l.contains("sebagai teman") || l.contains("mulai ngobrol"))
+    }
+
+    fun acceptEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_ACC_ON, true)
+    fun acceptReply(ctx: Context): String = prefs(ctx).getString(KEY_ACC_REPLY, null) ?: DEFAULT_ACC_REPLY
+    fun setAccept(ctx: Context, enabled: Boolean, reply: String) {
+        prefs(ctx).edit().putBoolean(KEY_ACC_ON, enabled).putString(KEY_ACC_REPLY, reply).apply()
+    }
+
     fun replyFor(ctx: Context, message: String): String? {
+        if (isAcceptNotice(message)) {
+            if (!acceptEnabled(ctx)) return null
+            return spin(acceptReply(ctx)).trim().takeIf { it.isNotEmpty() }
+        }
         val rule = match(ctx, message)
         val template = rule?.reply ?: if (fallbackEnabled(ctx)) fallback(ctx) else return null
         return spin(template).trim().takeIf { it.isNotEmpty() }

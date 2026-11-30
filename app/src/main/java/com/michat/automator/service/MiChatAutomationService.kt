@@ -196,6 +196,10 @@ class MiChatAutomationService : AccessibilityService() {
             return
         }
         val f = LicenseManager.features(applicationContext)
+        if ((botMode == BotMode.PUSH && !f.push) || (botMode == BotMode.AUTO_REPLY && !f.autoReply)) {
+            updateStatus("🔒 Mode ${botMode.label} ga termasuk lisensi lo")
+            return
+        }
         if (!f.genderIcon) enableAnalyzeByIcon = false
         if (!f.customMessage) defaultGreetingOnly = true
         lastLicenseCheck = System.currentTimeMillis()
@@ -887,7 +891,7 @@ class MiChatAutomationService : AccessibilityService() {
             replyStage = ReplyStage.SENT
             return
         }
-        val reply = AutoReplyStore.replyFor(applicationContext, text)
+        val reply = AutoReplyStore.replyFor(applicationContext, text)?.replace("[nama]", chatName.trim())
         if (reply == null) {
             updateStatus("Ga ada aturan buat \"${text.take(20)}\", skip")
             repliedMessages[chatName] = text
@@ -947,12 +951,23 @@ class MiChatAutomationService : AccessibilityService() {
         val msgNodes = root.findAccessibilityNodeInfosByViewId("com.michatapp.im:id/message")
             ?.filter { it.isVisibleToUser }
             .orEmpty()
+        // Pesan "baru di-acc" kadang tampil sebagai pemberitahuan sistem, bukan bubble
+        root.findAccessibilityNodeInfosByViewId("com.michatapp.im:id/sys_notify_textview")
+            ?.filter { it.isVisibleToUser && AutoReplyStore.isAcceptNotice(it.text?.toString().orEmpty()) }
+            ?.maxByOrNull { n -> Rect().also { n.getBoundsInScreen(it) }.bottom }
+            ?.let { acc ->
+                val accBottom = Rect().also { acc.getBoundsInScreen(it) }.bottom
+                val newerMsg = msgNodesBelow(root, accBottom)
+                if (!newerMsg) return acc.text.toString().trim() to true
+            }
         if (msgNodes.isNotEmpty()) {
             val last = msgNodes.maxByOrNull { n -> Rect().also { n.getBoundsInScreen(it) }.bottom }!!
             val text = last.text?.toString()?.trim().orEmpty()
             // Pesan terakhir bukan teks (foto/stiker/lokasi) → jangan bales pesan lama
             if (text.isEmpty()) return null
-            // Pesan otomatis MiChat (mis. "Saya lewat Pengguna di Sekitar…") bukan pesan orang
+            // "Saya lewat Pengguna di Sekitar terima kamu sebagai teman…" = orang baru nerima kita → pemicu "Baru di-acc"
+            if (AutoReplyStore.isAcceptNotice(text)) return text to true
+            // Pesan sistem lain (mis. "Mohon untuk tidak mengungkapkan…") bukan pesan orang
             if (systemNotice.any { text.lowercase().contains(it) }) return null
             val rowId = generateSequence(last.parent) { it.parent }.take(3)
                 .mapNotNull { it.viewIdResourceName }.firstOrNull { it.contains("row_") } ?: ""
@@ -989,6 +1004,11 @@ class MiChatAutomationService : AccessibilityService() {
         val incoming = bestRect!!.centerX() < screenW / 2
         return node.text.toString().trim() to incoming
     }
+
+    /** Ada bubble pesan di bawah posisi [y]? (berarti pesan "di-acc" bukan yang terakhir) */
+    private fun msgNodesBelow(root: AccessibilityNodeInfo, y: Int): Boolean =
+        root.findAccessibilityNodeInfosByViewId("com.michatapp.im:id/message").orEmpty()
+            .any { it.isVisibleToUser && Rect().also { r -> it.getBoundsInScreen(r) }.top > y }
 
     /** Tombol kirim yang muncul setelah kolom pesan terisi */
     private fun findSendButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
