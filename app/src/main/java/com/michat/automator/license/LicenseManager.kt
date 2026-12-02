@@ -205,6 +205,36 @@ object LicenseManager {
         request(ctx, "/api/check", body, key, lockOnReject = true) { callback?.invoke(it) }
     }
 
+    /**
+     * Lapor ke server bahwa app ini terpasang & dibuka (tanpa perlu key).
+     * Yang dikirim cuma: Device ID, merk+model, versi Android, versi app, dan key kalau sudah aktivasi.
+     */
+    fun ping(ctx: Context) {
+        val app = ctx.applicationContext
+        val body = JSONObject()
+            .put("deviceId", deviceId(app))
+            .put("deviceName", deviceName())
+            .put("androidVersion", Build.VERSION.RELEASE)
+            .put("appVersion", BuildConfig.VERSION_NAME)
+            .apply { savedKey(app)?.let { put("key", it) } }
+        io.execute {
+            try {
+                val conn = (URL(BuildConfig.LICENSE_SERVER_URL.trimEnd('/') + "/api/ping").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                conn.responseCode
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.w(TAG, "ping gagal: ${e.message}")
+            }
+        }
+    }
+
     fun signOut(ctx: Context) {
         prefs(ctx).edit().remove("token").remove("key").remove("last_error").remove("locked").apply()
         cached = null

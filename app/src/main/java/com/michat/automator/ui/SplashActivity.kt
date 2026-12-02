@@ -54,6 +54,9 @@ class SplashActivity : AppCompatActivity() {
                 .setDuration(450).setInterpolator(DecelerateInterpolator()).start()
         }
 
+        // Catat HP ini ke server (jalan walau belum masukin key)
+        LicenseManager.ping(this)
+
         // Aksesibilitas putus karena app ditutup paksa → nyalakan lagi otomatis (butuh izin WRITE_SECURE_SETTINGS)
         com.michat.automator.util.AccessibilityHelper.ensureRunning(this)
 

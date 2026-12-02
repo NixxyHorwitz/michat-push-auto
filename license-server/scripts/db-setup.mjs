@@ -36,6 +36,12 @@ await sql`
     PRIMARY KEY (key, device_id)
   )`;
 
+// HP yang sudah install & buka app (dikirim app tanpa perlu key)
+await sql`CREATE TABLE IF NOT EXISTS installs (
+  device_id TEXT PRIMARY KEY, device_name TEXT, android_version TEXT, app_version TEXT, license_key TEXT,
+  first_seen TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+  open_count INTEGER NOT NULL DEFAULT 1)`;
+
 // Fitur per key (null = semua fitur kebuka). Status: active | revoked | locked
 await sql`ALTER TABLE license_keys ADD COLUMN IF NOT EXISTS features JSONB`;
 

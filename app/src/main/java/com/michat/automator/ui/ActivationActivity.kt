@@ -118,6 +118,7 @@ class ActivationActivity : AppCompatActivity() {
             setLoading(false)
             when (res) {
                 is LicenseManager.Result.Ok -> {
+                    LicenseManager.ping(this)
                     btnActivate.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     Toast.makeText(this, "Aktif ✓ ${res.license.planName}, gas! 🔥", Toast.LENGTH_SHORT).show()
                     goToMain()

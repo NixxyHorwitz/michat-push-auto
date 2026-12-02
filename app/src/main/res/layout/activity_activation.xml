@@ -193,7 +193,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="1 key buat 1 HP. Belum punya key? Chat penjualnya ya."
+            android:text="1 key buat 1 HP. Belum punya key? Chat penjualnya ya.\nApp ngirim info HP (model, versi Android &amp; Device ID) ke server lisensi."
             android:textColor="@color/nx_text_3"
             android:textSize="12sp" />
 

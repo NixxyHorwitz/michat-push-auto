@@ -78,6 +78,10 @@ button.primary { background: var(--primary); color: var(--on-primary); border-co
 button.danger { color: var(--danger); }
 button.block { width: 100%; }
 .btn-ghost { background: transparent; min-height: 38px; font-size: 14px; }
+.btn-link { display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid var(--stroke); background: var(--surface-2); color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.versions { margin: -4px 2px 10px; }
+.mono { font-family: ui-monospace, Consolas, monospace; }
 .icon-btn { min-width: var(--tap); padding: 0; font-size: 18px; background: transparent; border-color: transparent; color: var(--text-2); }
 .icon-only { min-width: var(--tap); padding: 0; }
 
