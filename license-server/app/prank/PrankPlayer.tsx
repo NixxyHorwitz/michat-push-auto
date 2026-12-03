@@ -65,7 +65,6 @@ export default function PrankPlayer() {
         <div>
           <div style={{ fontSize: 96, animation: "prank-shake .15s infinite" }}>🤣</div>
           <h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>KENA PRANK, {name.trim().toUpperCase()}!</h1>
-          <p style={{ opacity: 0.7 }}>Made by Nixxy</p>
         </div>
         <style>{shake}</style>
       </main>
@@ -79,7 +78,7 @@ export default function PrankPlayer() {
           <div style={{ padding: "22px 24px 18px" }}>
             <h1 style={{ fontSize: 30, fontWeight: 400, margin: 0 }}>Survei Singkat</h1>
             <p style={{ margin: "10px 0 0", fontSize: 14, color: C.sub }}>
-              Isi nama kamu dulu ya, cuma butuh 5 detik 🙏
+              Isi Nama Lengkap untuk masuk halaman berikutnya.
             </p>
           </div>
           <div style={{ borderTop: `1px solid ${C.line}`, padding: "12px 24px", fontSize: 14, color: C.error }}>
@@ -89,7 +88,7 @@ export default function PrankPlayer() {
 
         <section style={{ ...card, border: `1px solid ${error ? C.error : C.line}` }}>
           <label htmlFor="nama" style={{ fontSize: 16, display: "block", marginBottom: 16, color: C.text, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>
-            Siapa nama kamu? <span style={{ color: C.error }}>*</span>
+            Nama Lengkap <span style={{ color: C.error }}>*</span>
           </label>
           <input
             id="nama"
