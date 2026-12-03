@@ -88,7 +88,7 @@ export default function PrankPlayer() {
         </section>
 
         <section style={{ ...card, border: `1px solid ${error ? C.error : C.line}` }}>
-          <label htmlFor="nama" style={{ fontSize: 16, display: "block", marginBottom: 16 }}>
+          <label htmlFor="nama" style={{ fontSize: 16, display: "block", marginBottom: 16, color: C.text, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>
             Siapa nama kamu? <span style={{ color: C.error }}>*</span>
           </label>
           <input
