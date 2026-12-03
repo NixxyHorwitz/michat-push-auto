@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PrankPlayer from "./PrankPlayer";
 
 export const metadata: Metadata = {
-  title: "Lihat ini deh 👀",
+  title: "Survei Singkat",
   robots: { index: false, follow: false },
 };
 

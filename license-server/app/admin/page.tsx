@@ -102,6 +102,7 @@ export default async function AdminPage({
             <span>MiChat Push Auto</span>
           </div>
           <Link href="/admin/devices" className="btn-link">📱 Perangkat</Link>
+          <Link href="/admin/prank" className="btn-link">🤣 Prank</Link>
           <form action={logoutAction}>
             <button className="btn-ghost" aria-label="Keluar">Keluar</button>
           </form>
